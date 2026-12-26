@@ -1,6 +1,7 @@
 ---
 name: k-next
 description: Start of a session. Shows where things stand (branch, uncommitted work, open PRs, ready issues) and suggests what to work on next. Use when the user says /k-next, "what's next", or starts a session without a task.
+model: opus
 ---
 
 # /k-next — where are we, what's next

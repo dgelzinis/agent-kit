@@ -1,6 +1,7 @@
 ---
 name: k-marketing
 description: The visibility expert — marketing, SEO and GEO (being found in search engines and in AI answers). Four modes. audit (how findable is the site or a page, and what to fix), plan (who to reach, which questions to win, which pages and channels), page (create or improve one page for a specific search intent), measure (what is working, from real data). Use when the user says /k-marketing, or asks about marketing, SEO, GEO, AI search visibility, keywords, landing pages, traffic, rankings or how people will find the product.
+model: opus
 ---
 
 # /k-marketing — the visibility expert, four modes
