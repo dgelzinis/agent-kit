@@ -58,8 +58,6 @@ if [ "$cmd" = check ] || [ "$cmd" = update ]; then
   fi
   [ -d "$kit/.git" ] || { echo "kit: $kit is not a git clone, so it cannot be checked or updated."; exit 1; }
 
-  # Never wait for a password or passphrase: agents run this too.
-  export GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes"
   unpushed_fix="move them to a branch and open a pull request. See: git -C \"$kit\" log origin/main..main"
   problems=0
   problem() { # problem <what is wrong> <how to fix it>
@@ -87,7 +85,9 @@ if [ "$cmd" = check ] || [ "$cmd" = update ]; then
 
   # Could not fetch (offline, no permission): compare with what is already known instead.
   latest=origin/main; fetched=no
-  if git -C "$kit" fetch --quiet origin main 2>/dev/null; then latest=FETCH_HEAD; fetched=yes; fi
+  # Never wait for a password or passphrase here: agents run this. Keeps the owner's own ssh command.
+  ssh_cmd=${GIT_SSH_COMMAND:-$(git -C "$kit" config core.sshCommand || echo "${GIT_SSH:-ssh}")}
+  if GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$ssh_cmd -o BatchMode=yes" git -C "$kit" fetch --quiet origin main 2>/dev/null; then latest=FETCH_HEAD; fetched=yes; fi
   if git -C "$kit" rev-parse -q --verify "$latest" >/dev/null; then
     behind=$(git -C "$kit" rev-list --count "main..$latest")
     ahead=$(git -C "$kit" rev-list --count "$latest..main")

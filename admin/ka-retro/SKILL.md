@@ -39,7 +39,7 @@ For each change the last retro made: did its target number move? If not after tw
 Pick one or two packs in `stacks/` (oldest reviewed first, or those behind this month's lessons). Check them against the current official docs named in their Standards line (search the web; do not rely on memory). Outdated or wrong advice → a correction counts as one of this retro's proposals.
 
 ## 5. Propose
-- In a separate copy, so the live kit stays on `main` (`git worktree add -b retro/<yyyy-mm> ../agent-kit-retro origin/main`), make the ≤3 changes, open a PR titled `chore(retro): <yyyy-mm>` with, per change: evidence (links), the change, the metric and target.
+- In a separate copy, so the live kit stays on `main` (`git worktree add -b retro/<yyyy-mm> ../agent-kit-retro origin/main`; after the merge, `git worktree remove ../agent-kit-retro`), make the ≤3 changes, open a PR titled `chore(retro): <yyyy-mm>` with, per change: evidence (links), the change, the metric and target.
 - Project-level proposals → issues in those projects (label `lesson`), linked from the PR.
 - Close friction issues that the PR resolves (`Closes #…`); comment on the rest why not now.
 - Open an issue labelled `retro` in this repo with the metrics table and the targets for next month (that is next retro's baseline).

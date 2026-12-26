@@ -91,6 +91,13 @@ git -C "$KIT" update-ref refs/remotes/origin/main "$(git -C "$KIT" commit-tree -
 says "behind main" "$kit" check
 refuses "$kit" check
 
+# An ssh command the owner configured in git is used, and never stops to ask for a passphrase.
+printf '#!/bin/sh\necho "$@" > "%s"\nexit 1\n' "$TMP/ssh-args" > "$TMP/my-ssh"; chmod +x "$TMP/my-ssh"
+git -C "$KIT" config core.sshCommand "$TMP/my-ssh"
+git -C "$KIT" remote set-url origin ssh://git@example.invalid/kit.git
+"$kit" check >/dev/null 2>&1 || true
+grep -q "BatchMode=yes" "$TMP/ssh-args" || fail "kit check ignored the configured ssh command"
+
 # A clone that is not the installed kit may use any branch without a warning.
 git clone -q "$TMP/origin.git" "$TMP/clone"
 cp "$KIT/.git/hooks/post-checkout" "$TMP/clone/.git/hooks/post-checkout"
