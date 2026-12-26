@@ -7,7 +7,6 @@ TMP=$(cd "$(mktemp -d)" && pwd -P)
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 export HOME="$TMP/home" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
-unset KIT_ALLOW_COPY || true
 mkdir -p "$HOME/GIT" "$TMP/bin" "$TMP/seed"
 printf '#!/bin/sh\nexit 1\n' > "$TMP/bin/gh"; chmod +x "$TMP/bin/gh"   # no GitHub calls
 export PATH="$TMP/bin:$PATH"
@@ -78,16 +77,36 @@ git -C "$KIT" restore AGENTS.md
 # Commits on main that were never pushed.
 git -C "$KIT" commit -q --allow-empty -m local
 says "not on GitHub" "$kit" check
+says "not updated" "$kit" update
+refuses "$kit" update
 git -C "$KIT" reset -q --keep HEAD~1
 
-# GitHub not reachable: says so, does not claim the kit is up to date or fail.
+# GitHub not reachable: says so, and does not claim the kit is up to date or broken.
 git -C "$KIT" remote set-url origin "$TMP/missing.git"
-says "could not reach GitHub" "$kit" check
+says "could not check" "$kit" check
 "$kit" check >/dev/null || fail "being offline is not a problem with the kit"
 
-# A hook of the owner's own is never replaced.
-printf '#!/bin/sh\n# mine\n' > "$KIT/.git/hooks/post-checkout"
+# Not reachable, but a newer version is already known: still warns.
+git -C "$KIT" update-ref refs/remotes/origin/main "$(git -C "$KIT" commit-tree -p main -m newer 'main^{tree}')"
+says "behind main" "$kit" check
+refuses "$kit" check
+
+# A clone that is not the installed kit may use any branch without a warning.
+git clone -q "$TMP/origin.git" "$TMP/clone"
+cp "$KIT/.git/hooks/post-checkout" "$TMP/clone/.git/hooks/post-checkout"
+out=$(git -C "$TMP/clone" switch -c feature 2>&1)
+case "$out" in *WARNING*) fail "a plain clone must not warn" ;; esac
+
+# A hook of the owner's own is never replaced: not one that mentions agent-kit, not a linked one.
+hook="$KIT/.git/hooks/post-checkout"
+printf '#!/bin/sh\n# mine, also calls agent-kit\n' > "$hook"
 sh "$KIT/install.sh" >/dev/null
-grep -q mine "$KIT/.git/hooks/post-checkout" || fail "the owner's own hook was replaced"
+grep -q mine "$hook" || fail "the owner's own hook was replaced"
+cp "$KIT/hooks/post-checkout" "$TMP/linked-hook"
+echo "# mine" >> "$TMP/linked-hook"
+ln -sf "$TMP/linked-hook" "$hook"
+sh "$KIT/install.sh" >/dev/null
+test -L "$hook" || fail "the owner's linked hook was replaced"
+grep -q mine "$TMP/linked-hook" || fail "the script behind the owner's linked hook was overwritten"
 
 echo "kit live test passed"

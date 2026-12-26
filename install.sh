@@ -18,10 +18,9 @@ KIT=$(cd "$(dirname "$0")" && pwd)
 
 # A separate copy (git worktree, from `kit work`) has a .git file instead of a folder.
 # Installing from it would make its unfinished changes live in every project.
-if [ -f "$KIT/.git" ] && [ -z "$KIT_ALLOW_COPY" ]; then
+if [ -f "$KIT/.git" ]; then
   echo "agent-kit: $KIT is a separate copy for unfinished work. Nothing was installed."
   echo "  After the change is merged, run:  kit update"
-  echo "  (Tests only, with a temporary HOME:  KIT_ALLOW_COPY=1 sh install.sh)"
   exit 1
 fi
 STAMP=$(date +%Y%m%d-%H%M%S)
@@ -133,7 +132,7 @@ if [ ! -d "$KIT/.git" ]; then
   echo "  skipped: not the main clone"
 elif [ -n "$(git -C "$KIT" config core.hooksPath || true)" ]; then
   echo "  skipped: git uses a custom hooks folder (core.hooksPath). 'kit check' still warns."
-elif [ -e "$hook" ] && ! grep -q "agent-kit" "$hook"; then
+elif [ -L "$hook" ] || { [ -e "$hook" ] && ! grep -qx "# agent-kit post-checkout hook\..*" "$hook"; }; then
   echo "  skipped: $hook already exists and is not from agent-kit. 'kit check' still warns."
 else
   # A copy, not a link: an older branch may not have the file.

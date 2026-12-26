@@ -26,6 +26,7 @@ Keep this cheap: use `git` and `gh`, do not read docs or large files.
    - Anything blocked.
 5. Ask which one to take. When the user picks an issue:
    - Uncommitted changes or unpushed work on the current branch → stop and ask what to do with them first (commit, `/k-handoff`, or leave).
+   - Inside the kit itself (`~/GIT/agent-kit`): `kit work <number>` instead of the next three commands, and continue in the copy it makes. That folder stays on `main`.
    - `git switch <base> && git pull`
    - `git switch -c <number>-<short-kebab-name>`
    - `gh issue edit <number> --add-label in-progress` (label missing → `gh label create in-progress --color FBCA04` first)

@@ -4,6 +4,7 @@
 [ "$3" = 1 ] || exit 0                                   # a file checkout, not a branch switch
 top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 [ -d "$top/.git" ] || exit 0                             # a separate copy (kit work): any branch is fine
+[ "$HOME/.claude/CLAUDE.md" -ef "$top/AGENTS.md" ] || exit 0   # just a clone, not the installed kit
 branch=$(git symbolic-ref --short -q HEAD || echo "no branch")
 [ "$branch" = main ] && exit 0
 {

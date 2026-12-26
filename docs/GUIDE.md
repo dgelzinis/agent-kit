@@ -41,7 +41,7 @@ Per-project files (`<project>/AGENTS.md`, `<project>/CLAUDE.md`, `<project>/.git
 
 Notes:
 - Start a **new** agent session after a change; a running session keeps what it loaded at start.
-- When Claude edits the kit from a cloud session it cannot overwrite `AGENTS.md` (it is Claude's live global rules file). It saves `AGENTS.new.md` instead; apply it with `mv AGENTS.new.md AGENTS.md`. Editing it yourself needs no extra step.
+- When Claude edits the kit from a cloud session it cannot overwrite `AGENTS.md` (it is Claude's live global rules file). It saves `AGENTS.new.md` instead; in a separate copy, apply it with `mv AGENTS.new.md AGENTS.md`, then open a pull request.
 - `install.sh` is safe to run any time. Anything it replaces is first copied to `~/.agent-kit-backup/<time>/`.
 
 ## 3. First-time setup (once per computer)

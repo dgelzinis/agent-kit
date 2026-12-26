@@ -58,6 +58,9 @@ if [ "$cmd" = check ] || [ "$cmd" = update ]; then
   fi
   [ -d "$kit/.git" ] || { echo "kit: $kit is not a git clone, so it cannot be checked or updated."; exit 1; }
 
+  # Never wait for a password or passphrase: agents run this too.
+  export GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes"
+  unpushed_fix="move them to a branch and open a pull request. See: git -C \"$kit\" log origin/main..main"
   problems=0
   problem() { # problem <what is wrong> <how to fix it>
     echo "agent-kit WARNING: $1"
@@ -73,18 +76,28 @@ if [ "$cmd" = check ] || [ "$cmd" = update ]; then
   if [ "$cmd" = update ]; then
     [ "$problems" = 0 ] || { echo "kit: not updated."; exit 1; }
     git -C "$kit" pull --ff-only --quiet origin main || { echo "kit: not updated. Could not bring main up to date (see above)."; exit 1; }
+    ahead=$(git -C "$kit" rev-list --count FETCH_HEAD..main)
+    if [ "$ahead" != 0 ]; then
+      problem "the installed kit has commits on main that are not on GitHub ($ahead)." "$unpushed_fix"
+      echo "kit: not updated."
+      exit 1
+    fi
     exec sh "$kit/install.sh"
   fi
 
-  if GIT_TERMINAL_PROMPT=0 git -C "$kit" fetch --quiet origin main 2>/dev/null; then
-    behind=$(git -C "$kit" rev-list --count main..FETCH_HEAD)
-    ahead=$(git -C "$kit" rev-list --count FETCH_HEAD..main)
+  # Could not fetch (offline, no permission): compare with what is already known instead.
+  latest=origin/main; fetched=no
+  if git -C "$kit" fetch --quiet origin main 2>/dev/null; then latest=FETCH_HEAD; fetched=yes; fi
+  if git -C "$kit" rev-parse -q --verify "$latest" >/dev/null; then
+    behind=$(git -C "$kit" rev-list --count "main..$latest")
+    ahead=$(git -C "$kit" rev-list --count "$latest..main")
     [ "$behind" = 0 ] || problem "the installed kit is behind main (commits missing: $behind)." "kit update"
-    [ "$ahead" = 0 ] || problem "the installed kit has commits on main that are not on GitHub ($ahead)." \
-      "move them to a branch and open a pull request. See: git -C \"$kit\" log origin/main..main"
-    [ "$problems" = 1 ] || echo "agent-kit: on main and up to date."
-  else
-    echo "agent-kit: could not reach GitHub, so it is unknown whether a newer version exists."
+    [ "$ahead" = 0 ] || problem "the installed kit has commits on main that are not on GitHub ($ahead)." "$unpushed_fix"
+  fi
+  if [ "$fetched" = no ]; then
+    echo "agent-kit: could not check for a newer version (offline, or no permission to fetch)."
+  elif [ "$problems" = 0 ]; then
+    echo "agent-kit: on main and up to date."
   fi
   exit "$problems"
 fi
