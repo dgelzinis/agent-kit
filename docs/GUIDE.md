@@ -202,6 +202,7 @@ The hook works for every tool and for you. Bypass only when you mean it: `KIT_AL
 
 - Edit a skill or rule → save → commit and push. Done.
 - New skill → `skills/k-<name>/SKILL.md` (work), `skills/ka-<name>/SKILL.md` (project admin) or `admin/ka-<name>/SKILL.md` (kit-only, linked just inside this repo) with `name` and `description` at the top, add it to the table in `AGENTS.md` → Skills, run `sh install.sh`.
+- Preset models (Claude Code only; other tools ignore these keys): `/k-review` and `/k-security` run on `opus`, `/k-next` on `sonnet`; every other skill uses the session's model. The preset holds when the agent starts the skill itself only because the skill runs in its own subagent (`model:` with `context: fork` and `background: false`), which does not see the conversation. So use it only for skills that need neither the conversation nor an answer midway. Write `opus` or `sonnet`, never a full version name: the short names move to new versions by themselves.
 - New stack pack → `stacks/<tech>.md` (under ~40 lines), then list it in the projects that use it (`Stacks:` line).
 - Size limit: at most 15 work skills (`k-`) and 5 admin skills (`ka-`). At the limit, a new skill replaces or merges with an existing one. Every skill's description is loaded into every session, so fewer is better. `kit help` shows the count; `install.sh` warns when the limit is passed.
 - Undo a change: `git log` to find it, `git revert <commit>`.

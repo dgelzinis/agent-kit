@@ -51,4 +51,18 @@ sh "$ROOT/install.sh"
 test -L "$HOME/.claude/CLAUDE.md"
 test -L "$HOME/.agents/skills/k-code"
 
+# Preset models: a preset only holds for agent-started skills when the skill is forked,
+# and full version names would stop it moving to newer models.
+grep -qx 'model: opus' "$ROOT/claude/agents/reviewer.md"
+for preset in k-review:opus k-security:opus k-next:sonnet; do
+  file="$ROOT/skills/${preset%%:*}/SKILL.md"
+  grep -qx "model: ${preset#*:}" "$file"
+  grep -qx 'context: fork' "$file"
+  grep -qx 'background: false' "$file"
+done
+if grep -nE '^model: *claude-' "$ROOT"/skills/*/SKILL.md "$ROOT"/admin/*/SKILL.md "$ROOT"/claude/agents/*.md; then
+  echo "use a short model name (opus, sonnet), not a full version" >&2
+  exit 1
+fi
+
 echo "installer smoke test passed"

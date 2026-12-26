@@ -1,6 +1,9 @@
 ---
 name: k-next
 description: Start of a session. Shows where things stand (branch, uncommitted work, open PRs, ready issues) and suggests what to work on next. Use when the user says /k-next, "what's next", or starts a session without a task.
+model: sonnet
+context: fork
+background: false
 ---
 
 # /k-next — where are we, what's next
@@ -23,7 +26,7 @@ Keep this cheap: use `git` and `gh`, do not read docs or large files.
    - Unfinished work (current branch, uncommitted files, PRs needing attention) — always first.
    - Top 3 ready issues, with a one-line reason each (priority labels first, then bugs, then oldest).
    - Anything blocked.
-5. Ask which one to take. When the user picks an issue:
+5. Ask which one to take. **Running as a subagent (Claude Code does this):** you cannot wait for the answer. Change nothing; end your report with the question and the steps below, so the main session can do them. When the user picks an issue:
    - Uncommitted changes or unpushed work on the current branch → stop and ask what to do with them first (commit, `/k-handoff`, or leave).
    - `git switch <base> && git pull`
    - `git switch -c <number>-<short-kebab-name>`
