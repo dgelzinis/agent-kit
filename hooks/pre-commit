@@ -1,7 +1,8 @@
 #!/bin/sh
 # agent-kit pre-commit hook. Installed per repository with `kit hooks`.
 #  1. Blocks commits on main/master in product and prototype projects (work goes through a branch and a PR).
-#  2. Blocks commits that add secret files or lines that look like live keys.
+#  2. Blocks commits that add secret files or lines that look like real keys or passwords.
+#     It names the file and never prints the secret. What it cannot catch: docs/GUIDE.md, section 10.
 # Bypass, only with the owner's OK:
 #   KIT_ALLOW_MAIN=1 git commit …      commit on main this once
 #   KIT_ALLOW_SECRET=1 git commit …    the match is not a real secret
@@ -26,25 +27,95 @@ fi
 # --- 2. no secrets ----------------------------------------------------------
 [ -n "$KIT_ALLOW_SECRET" ] && exit 0
 
-PATTERN='(sk|rk)_live_[0-9A-Za-z]{10,}|whsec_[0-9A-Za-z]{16,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{30,}|xox[baprs]-[0-9A-Za-z-]{10,}|sk-(ant|proj)-[0-9A-Za-z_-]{20,}|AIza[0-9A-Za-z_-]{35}|sb_secret_[0-9A-Za-z_-]{20,}|SERVICE_ROLE(_KEY)?["'"'"' ]*[=:]["'"'"' ]*eyJ[0-9A-Za-z_-]{20,}'
+# Compare bytes, so accents and binary files are read the same way on every machine.
+LC_ALL=C; export LC_ALL
+cd "$root" || exit 1
 
-found=$(mktemp)
-trap 'rm -f "$found"' EXIT
+# Keys with a fixed shape. Test keys need 20 characters, so "sk_test_yourkeyhere" in a guide passes.
+PATTERN='(sk|rk)_live_[0-9A-Za-z]{10,}|(sk|rk)_test_[0-9A-Za-z]{20,}|whsec_[0-9A-Za-z]{16,}'
+PATTERN="$PATTERN"'|AKIA[0-9A-Z]{16}|(SECRET_ACCESS_KEY|secret_access_key|[sS]ecretAccessKey)["'"'"' ]*[=:]["'"'"' ]*[0-9A-Za-z/+]{40}'
+PATTERN="$PATTERN"'|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+PATTERN="$PATTERN"'|gh[pousr]_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{30,}|glpat-[0-9A-Za-z_-]{20,}'
+PATTERN="$PATTERN"'|npm_[0-9A-Za-z]{36}|_authToken=[0-9A-Za-z_-]{20,}'
+PATTERN="$PATTERN"'|xox[baprs]-[0-9A-Za-z-]{10,}|hooks\.slack\.com/(services|workflows|triggers)/[0-9A-Za-z]+/[0-9A-Za-z]+/[0-9A-Za-z/]{16,}'
+PATTERN="$PATTERN"'|sk-(ant|proj|svcacct|admin)-[0-9A-Za-z_-]{20,}|(^|[^0-9A-Za-z])sk-[0-9A-Za-z]{32,}'
+PATTERN="$PATTERN"'|AIza[0-9A-Za-z_-]{35}|sb_secret_[0-9A-Za-z_-]{20,}|SERVICE_ROLE(_KEY)?["'"'"' ]*[=:]["'"'"' ]*eyJ[0-9A-Za-z_-]{20,}'
 
-git diff --cached --name-only --diff-filter=ACMR | while IFS= read -r f; do
-  base=$(basename "$f")
-  case "$base" in
-    .env.example|.env.sample|.env.template) ;;
-    .env|.env.*|*.pem|*.p12|*.pfx|id_rsa|id_ed25519|*.keystore)
-      echo "  $f  (secret file: should not be committed)" >>"$found"; continue ;;
-  esac
-  case "$f" in
-    private/*|*/private/*) echo "  $f  (inside a private/ folder)" >>"$found"; continue ;;
-  esac
-  if git diff --cached -U0 --no-color -- "$f" | grep '^+' | grep -v '^+++' | grep -v 'kit:allow-secret' | grep -Eq -e "$PATTERN"; then
-    echo "  $f  (a line looks like a live key or private key)" >>"$found"
-  fi
-done
+# Added lines only, each as "<number of the file in the commit>:<line>".
+# The owner's git settings (diff tool, colours, "binary" files) must not hide anything: zero bytes are removed.
+# A run of x or * is a placeholder, not a key.
+added() {
+  git diff --cached -U0 --text --no-renames --no-color --no-ext-diff --no-textconv --submodule=short --diff-filter=d |
+    tr -d '\000' |
+    awk '/^diff --git / { header = 1; n++ }
+         header { if (/^@@/) header = 0; next }
+         /^\+/ && !/kit:allow-secret/ { print n ":" substr($0, 2) }' |
+    sed -E 's/[xX*]{6,}/ /g'
+}
+
+# Passwords have no fixed shape, so only two clear cases count:
+#  - a setting named password with a random-looking value of 16 characters or more;
+#  - a database address with a password, on a real host (not this computer, not a placeholder).
+passwords() { # prints the lines that hold a password
+  awk '
+    function random(v) { sub(/[^a-z]+$/, "", v);   # "TestPassword123!" is a word with an ending
+      return v ~ /[a-z][0-9]|[0-9][a-z]/ }
+    function setting(l,   before, q, v, n) {
+      while (match(l, /(password|passwd|passphrase|pwd)["\047]?[ \t]*(:|=|=>|:=)[ \t]*/)) {
+        before = substr(l, 1, RSTART - 1); l = substr(l, RSTART + RLENGTH); q = substr(l, 1, 1)
+        if (q ~ /["\047`]/) {
+          v = substr(l, 2); n = index(v, q); if (!n) continue
+          v = substr(v, 1, n - 1)
+        } else {                      # no quotes: a setting on its own line, not a variable in code
+          if (before !~ /^[ \t]*((#|\/\/|-)[ \t]*)?(export[ \t]+)?["a-z0-9_.-]*$/) continue
+          v = l; sub(/[ \t]+#.*$/, "", v); sub(/[ \t\r]+$/, "", v)
+          if (v ~ /\./) continue
+        }
+        if (length(v) >= 16 && v !~ /[^a-z0-9+\/=_!@#%^&*~?.-]/ && v !~ /^[\/.#]/ && random(v)) return 1
+      }
+      return 0
+    }
+    function address(l,   u, at, v, h) {
+      while (match(l, /(postgres|postgresql|mysql|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver)(\+[a-z0-9]+)?:\/\/[^:\/@ "\047<>]*:[^\/@ "\047<>]+@[^\/:?, "\047`<>)]+/)) {
+        u = substr(l, RSTART, RLENGTH); l = substr(l, RSTART + RLENGTH)
+        sub(/^[^:]*:\/\/[^:]*:/, "", u); at = index(u, "@"); v = substr(u, 1, at - 1); h = substr(u, at + 1)
+        if (h !~ /\./ || h ~ /^(127\.|0\.0\.0\.0|host\.docker\.internal)/) continue
+        if (v ~ /[][{}()]/ || v ~ /^[$%]/ || v ~ /^[x*.]+$/) continue
+        if (v ~ /^(my|your|the|db|user|some)?[-_]?(password|passwd|pass|pwd|pw|secret|changeme)[-_]?(here)?[0-9]*$/) continue
+        return 1
+      }
+      return 0
+    }
+    { l = tolower($0); sub(/^[0-9]+:/, "", l); if (setting(l) || address(l)) print }'
+}
+
+names=$(mktemp) && found=$(mktemp) || { echo "agent-kit: could not run the secret scan (no temporary file)."; exit 1; }
+trap 'rm -f "$names" "$found"' EXIT
+
+# One file per line; a line break inside a name becomes \001.
+if ! git diff --cached --name-only -z --no-renames --no-ext-diff --diff-filter=d >"$found"; then
+  echo "agent-kit: could not read the staged files, so the secret scan did not run. Nothing was committed."
+  exit 1
+fi
+tr '\n\000' '\001\n' <"$found" >"$names"
+: >"$found"
+
+# Secret files, by name (capitals do not matter). Examples and templates may be committed; their lines are still scanned.
+awk '
+  { path = $0; n = split(tolower(path), part, "/"); b = part[n]; why = "" }
+  b ~ /\.(example|sample|template)$/ || b ~ /^(example|sample|template)\.env$/ { b = "" }
+  b ~ /^\.env(\..*)?$/ || b ~ /\.env$/ || b == ".envrc" ||
+  b ~ /\.(pem|key|p12|pfx|keystore)$/ || b ~ /^id_(rsa|dsa|ecdsa|ed25519)$/ ||
+  b ~ /^(.*[-_.])?credentials(\.(json|ya?ml|csv|ini|toml))?$/ { why = "secret file: should not be committed" }
+  why == "" && path ~ /(^|\/)private\// { why = "inside a private/ folder" }
+  why != "" { gsub(/[\001-\037]/, "?", path); print "  " path "  (" why ")" }
+' "$names" >"$found" || { echo "agent-kit: the secret scan failed. Nothing was committed."; exit 1; }
+
+# The lines themselves are never shown or written to disk: only the numbers of their files.
+{ added | grep -aE -e "$PATTERN"; added | passwords; } | cut -d: -f1 | sort -nu | while IFS= read -r n; do
+  f=$(sed -n "${n}p" "$names" | tr -d '\n' | tr '\001-\037' '?')
+  printf '  %s  (a line looks like a key or password)\n' "${f:-a file that could not be named}"
+done >>"$found"
 
 if [ -s "$found" ]; then
   echo "agent-kit: this commit looks like it contains secrets:"

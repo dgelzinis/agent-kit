@@ -8,7 +8,7 @@
 #    so they show up only when you work inside the kit.
 #  - Adds secret-file deny rules to ~/.claude/settings.json (merged, never overwritten).
 #  - Installs the `kit` helper to ~/.local/bin.
-#  - Adds a git hook to this repo that warns when this folder leaves main.
+#  - Adds two git hooks to this repo: a warning when this folder leaves main, and the pre-commit check (`kit hooks`).
 # Anything it would replace is first copied to ~/.agent-kit-backup/<time>/.
 set -e
 
@@ -135,20 +135,30 @@ case ":$PATH:" in
   *) echo "  add to your ~/.zshrc:  export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
 esac
 
-echo "Branch warning (this repo only)"
-hook="$KIT/.git/hooks/post-checkout"
+echo "Git hooks (this repo only)"
+free_hook() { # free_hook <name> <first words of our own hook's second line> — may we write this hook?
+  hook="$KIT/.git/hooks/$1"
+  if [ -L "$hook" ] || { [ -e "$hook" ] && ! grep -q "^# $2" "$hook"; }; then
+    echo "  $1 skipped: $hook already exists and is not from agent-kit."
+    return 1
+  fi
+}
 if [ ! -d "$KIT/.git" ]; then
   echo "  skipped: not the main clone"
 elif [ -n "$(git -C "$KIT" config core.hooksPath || true)" ]; then
-  echo "  skipped: git uses a custom hooks folder (core.hooksPath). 'kit check' still warns."
-elif [ -L "$hook" ] || { [ -e "$hook" ] && ! grep -qx "# agent-kit post-checkout hook\..*" "$hook"; }; then
-  echo "  skipped: $hook already exists and is not from agent-kit. 'kit check' still warns."
+  echo "  skipped: git uses a custom hooks folder (core.hooksPath). 'kit check' still warns about the branch."
 else
-  # A copy, not a link: an older branch may not have the file.
   mkdir -p "$KIT/.git/hooks"
-  cp "$KIT/hooks/post-checkout" "$hook"
-  chmod +x "$hook"
-  echo "  installed"
+  # A copy, not a link: an older branch may not have the file.
+  if free_hook post-checkout "agent-kit post-checkout hook\."; then
+    cp "$KIT/hooks/post-checkout" "$hook"
+    chmod +x "$hook"
+    echo "  post-checkout: warns when this folder leaves main"
+  fi
+  if free_hook pre-commit "agent-kit pre-commit (installed by"; then
+    (cd "$KIT" && sh "$KIT/bin/kit" hooks >/dev/null)
+    echo "  pre-commit: no commits on main, secret scan"
+  fi
 fi
 
 command -v gh >/dev/null 2>&1 || echo "Note: install the GitHub CLI (brew install gh) and run: gh auth login"
