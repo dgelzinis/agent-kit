@@ -1,6 +1,6 @@
 ---
 name: k-review
-description: Independent code review of the current branch or a pull request against main. Run it in a fresh session that did not write the code. Use when the user says /k-review or a PR is ready.
+description: Independent code review of the current branch or a pull request against main. Needs a fresh context that did not write the code (Claude Code gives it one; other tools: a new session). Use when the user says /k-review or a PR is ready.
 model: opus
 context: fork
 background: false
@@ -13,7 +13,7 @@ background: false
 You did not write this code. Judge it only by the issue, the diff and the project's rules.
 Do not read memory/ledger/roadmap files. Do not edit files.
 
-1. **Pick the pull request.** A number was given → that one. Otherwise `gh pr view --json number` for the current branch. If the current branch has no PR: `gh pr list --state open --json number,title,headRefName` → exactly one open PR: use it; several: ask which. Never review "whatever is checked out" by guessing. No PR at all → review the current branch against the project's base branch and say so.
+1. **Pick the pull request.** A number was given → that one. Otherwise `gh pr view --json number` for the current branch. If the current branch has no PR: `gh pr list --state open --json number,title,headRefName` → exactly one open PR: use it; several: ask which (running as a subagent: return the list and the question, review nothing). Never review "whatever is checked out" by guessing. No PR at all → review the current branch against the project's base branch and say so.
 2. **Gather** (no checkout needed)
    - PR: `gh pr view <n> --json number,title,body,files,headRefName`. Linked issue: `gh issue view <issue>`.
    - Diff: `gh pr diff <n>` (branch without a PR: `git fetch origin <base> && git diff origin/<base>...HEAD`, where `<base>` is the project's `Base branch:`, default `main`).
