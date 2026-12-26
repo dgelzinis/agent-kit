@@ -1,6 +1,8 @@
 ---
 name: k-content
 description: Write or edit product and website text (headlines, page copy, buttons, emails, posts) in the project's voice, offering options for the owner to choose. Use when the user says /k-content or asks for copy.
+metadata:
+  level: normal
 ---
 
 # /k-content — words in the project's voice

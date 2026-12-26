@@ -54,7 +54,7 @@ brew install gh && gh auth login                                        # if not
 
 What `install.sh` does:
 1. Links the global rules into Claude Code, Codex and Gemini (backing up any existing file).
-2. Links every skill into `~/.agents/skills` and `~/.claude/skills`, one link per skill, so skills you installed yourself stay.
+2. Links every skill into `~/.agents/skills` and `~/.claude/skills`, one link per skill, so skills you installed yourself stay. Skills with a preset model get a Claude Code copy, built in `claude/generated/`.
 3. Links the reviewer subagent for Claude Code.
 4. Backs up the existing `~/.claude/settings.json`, then merges permission rules: blocks reading `.env`, `private/` and key files; allows reading this kit. Existing settings are preserved.
 5. Installs the `kit` command to `~/.local/bin`.
@@ -208,8 +208,21 @@ The hook works for every tool and for you. Bypass only when you mean it: `KIT_AL
 
 - Change a skill or rule → `kit work <issue>` in this folder makes a separate copy (`../agent-kit-<issue>`) → edit there → pull request → merge → `kit update`, then `kit done <issue>` in this folder.
 - Try a change before merging → tell the agent, in any project: "follow `~/GIT/agent-kit-<issue>/skills/<name>/SKILL.md`". Other projects are not affected. Files that skill names by the path `~/GIT/agent-kit` still come from `main`.
-- New skill → `skills/k-<name>/SKILL.md` (work), `skills/ka-<name>/SKILL.md` (project admin) or `admin/ka-<name>/SKILL.md` (kit-only, linked just inside this repo) with `name` and `description` at the top, add it to the table in `AGENTS.md` → Skills; `kit update` links it after the merge.
-- Skills are shared by every tool, so their frontmatter has only `name` and `description`: no model, no tool-specific keys. Set the default model in each tool; in Claude Code, `/model opus` once. Settings for one tool go in that tool's folder: `claude/agents/reviewer.md` runs reviews on `opus` (a session already on an older Opus keeps that version).
+- New skill → `skills/k-<name>/SKILL.md` (work), `skills/ka-<name>/SKILL.md` (project admin) or `admin/ka-<name>/SKILL.md` (kit-only, linked just inside this repo) with `name`, `description` and a level at the top, add it to the table in `AGENTS.md` → Skills; `kit update` links it after the merge.
+- Skills are shared by every tool, so their frontmatter has only `name`, `description` and a level: no model, no tool-specific keys. Set the default model in each tool; in Claude Code, `/model opus` once.
+- Level → every skill says how hard its work is, never which model:
+  ```
+  metadata:
+    level: hard
+  ```
+
+  | Level | For | Claude Code runs it on |
+  |---|---|---|
+  | `light` | quick and simple | the model for `light`, in its own context |
+  | `normal` | everything that needs the conversation or an answer midway | the session's model, in the main conversation |
+  | `hard` | mistakes are expensive | the model for `hard`, in its own context |
+
+  `claude/models.conf` says which model `light` and `hard` mean. `install.sh` builds Claude Code's own copy of those skills from it, so it also holds in auto mode when the agent starts the skill. A `light` or `hard` skill does not see the conversation; when in doubt, use `normal`. Codex and Gemini ignore the level and use their own default model. `claude/agents/reviewer.md` has the same model as `/k-review`; change both together (a test checks it). A session already on an older Opus keeps that version.
 - New stack pack → `stacks/<tech>.md` (under ~40 lines), then list it in the projects that use it (`Stacks:` line).
 - Size limit: at most 15 work skills (`k-`) and 5 admin skills (`ka-`). At the limit, a new skill replaces or merges with an existing one. Every skill's description is loaded into every session, so fewer is better. `kit help` shows the count; `install.sh` warns when the limit is passed.
 - Undo a change: `git log` to find it, `git revert <commit>`.

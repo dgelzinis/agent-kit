@@ -1,6 +1,8 @@
 ---
 name: k-release
 description: Cut a release from main — version bump, tag and release notes from merged pull requests. Use only when the user says /k-release.
+metadata:
+  level: normal
 ---
 
 # /k-release — version, tag, notes

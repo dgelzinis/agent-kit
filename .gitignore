@@ -4,3 +4,5 @@
 # created by install.sh (links to admin/ skills, local to this repo)
 .claude/
 .agents/
+# built by install.sh from the levels in skills/
+claude/generated/

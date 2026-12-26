@@ -1,6 +1,8 @@
 ---
 name: k-design
 description: UI and UX expertise in three modes. design — a screen or flow before building (who it is for, the flow, every state, a quick mockup to approve). check — the built result in a real browser at phone, tablet and desktop widths. system — create or revise the design system (colours, type, spacing, components, rules). Use when the user says /k-design, when a task changes what users see (during planning and before shipping), or when asked for design options, a UX review or critique, or a design system.
+metadata:
+  level: normal
 ---
 
 # /k-design — the design expert, three modes

@@ -1,6 +1,8 @@
 ---
 name: k-security
 description: Security review of a change or a whole app — access control, secrets, input handling, dependencies, AI and payment abuse. Use when the user says /k-security, before a release of a product-mode project, or on any change touching sign-in, permissions, payments, user data or AI calls.
+metadata:
+  level: hard
 ---
 
 # /k-security — find what an attacker or a mistake could exploit

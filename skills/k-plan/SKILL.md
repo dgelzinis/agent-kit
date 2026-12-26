@@ -1,6 +1,8 @@
 ---
 name: k-plan
 description: Write an implementation plan for a GitHub issue, post it on the issue, and wait for approval before coding. Use when the user says /k-plan or before any non-trivial change.
+metadata:
+  level: normal
 ---
 
 # /k-plan — plan first, code after approval

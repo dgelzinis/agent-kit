@@ -1,6 +1,8 @@
 ---
 name: ka-retro
 description: Monthly improvement run for the agent-kit — measure how the workflow performed across projects, turn lessons and friction into tests, rules or kit changes, and check whether last month's changes helped. Use when the user says /ka-retro or on the monthly schedule.
+metadata:
+  level: normal
 ---
 
 # /ka-retro — measure, learn, improve the kit

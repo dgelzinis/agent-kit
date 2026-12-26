@@ -1,6 +1,8 @@
 ---
 name: k-review
 description: Independent code review of the current branch or a pull request against main. Run it in a fresh session that did not write the code. Use when the user says /k-review or a PR is ready.
+metadata:
+  level: hard
 ---
 
 # /k-review — independent review
