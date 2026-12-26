@@ -142,6 +142,13 @@ free_hook() { # free_hook <name> <first words of our own hook's second line> —
     echo "  $1 skipped: $hook already exists and is not from agent-kit."
     return 1
   fi
+  rm -f "$hook.before"
+  [ ! -e "$hook" ] || cp "$hook" "$hook.before"
+}
+keep_edits() { # the owner may have added lines to our hook: keep that version in the backup
+  [ -e "$hook.before" ] || return 0
+  cmp -s "$hook" "$hook.before" || backup "$hook.before"
+  rm -f "$hook.before"
 }
 if [ ! -d "$KIT/.git" ]; then
   echo "  skipped: not the main clone"
@@ -153,10 +160,12 @@ else
   if free_hook post-checkout "agent-kit post-checkout hook\."; then
     cp "$KIT/hooks/post-checkout" "$hook"
     chmod +x "$hook"
+    keep_edits
     echo "  post-checkout: warns when this folder leaves main"
   fi
   if free_hook pre-commit "agent-kit pre-commit (installed by"; then
     (cd "$KIT" && sh "$KIT/bin/kit" hooks >/dev/null)
+    keep_edits
     echo "  pre-commit: no commits on main, secret scan"
   fi
 fi

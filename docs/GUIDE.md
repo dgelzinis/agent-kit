@@ -206,6 +206,7 @@ The hook works for every tool and for you. Bypass only when you mean it: `KIT_AL
 
 **What the secret scan cannot catch.** It lowers the risk; it does not remove it.
 - Keys from services not listed above, and passwords that are short or look like words (`password: summer2024`).
+- Passwords inside a command (`PGPASSWORD=… psql`), without quotes and with a dot in them, or with `$` or brackets in them.
 - Keys that are split, encoded, encrypted, or inside a zip or image.
 - Anything already committed before the hook was installed, commits that only merge, and commits made with `--no-verify` or on another computer without the hook.
 - Text pasted into issues, pull requests or chats.

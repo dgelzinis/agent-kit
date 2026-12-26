@@ -31,33 +31,47 @@ fi
 LC_ALL=C; export LC_ALL
 cd "$root" || exit 1
 
-# Keys with a fixed shape. Test keys need 20 characters, so "sk_test_yourkeyhere" in a guide passes.
+# Keys with a fixed shape. Test keys need 20 characters, so "sk_test_abc123" in a guide passes.
+IS='["'"'"'`[:space:]]*(=>|:=|[=:])["'"'"'`[:space:]]*'      # = or : between a name and its value, with or without quotes
 PATTERN='(sk|rk)_live_[0-9A-Za-z]{10,}|(sk|rk)_test_[0-9A-Za-z]{20,}|whsec_[0-9A-Za-z]{16,}'
-PATTERN="$PATTERN"'|AKIA[0-9A-Z]{16}|(SECRET_ACCESS_KEY|secret_access_key|[sS]ecretAccessKey)["'"'"' ]*[=:]["'"'"' ]*[0-9A-Za-z/+]{40}'
-PATTERN="$PATTERN"'|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+PATTERN="$PATTERN|AKIA[0-9A-Z]{16}|(SECRET_ACCESS_KEY|secret_access_key|[sS]ecretAccessKey)$IS[0-9A-Za-z/+]{40}"
+PATTERN="$PATTERN"'|-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----'
 PATTERN="$PATTERN"'|gh[pousr]_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{30,}|glpat-[0-9A-Za-z_-]{20,}'
-PATTERN="$PATTERN"'|npm_[0-9A-Za-z]{36}|_authToken=[0-9A-Za-z_-]{20,}'
-PATTERN="$PATTERN"'|xox[baprs]-[0-9A-Za-z-]{10,}|hooks\.slack\.com/(services|workflows|triggers)/[0-9A-Za-z]+/[0-9A-Za-z]+/[0-9A-Za-z/]{16,}'
+PATTERN="$PATTERN|npm_[0-9A-Za-z]{36}|_authToken$IS[0-9A-Za-z_-]{20,}"
+PATTERN="$PATTERN"'|(xox[baprs]|xapp)-[0-9A-Za-z-]{10,}|hooks\.slack\.com/(services|workflows|triggers)/[0-9A-Za-z]+/[0-9A-Za-z]+/[0-9A-Za-z/]{16,}'
 PATTERN="$PATTERN"'|sk-(ant|proj|svcacct|admin)-[0-9A-Za-z_-]{20,}|(^|[^0-9A-Za-z])sk-[0-9A-Za-z]{32,}'
-PATTERN="$PATTERN"'|AIza[0-9A-Za-z_-]{35}|sb_secret_[0-9A-Za-z_-]{20,}|SERVICE_ROLE(_KEY)?["'"'"' ]*[=:]["'"'"' ]*eyJ[0-9A-Za-z_-]{20,}'
+PATTERN="$PATTERN"'|AIza[0-9A-Za-z_-]{35}|sb_secret_[0-9A-Za-z_-]{20,}'
+PATTERN="$PATTERN|(SERVICE_ROLE(_KEY)?|[sS]ervice_?[rR]ole(_?[kK]ey)?)${IS}eyJ[0-9A-Za-z_-]{20,}"
+
+# Placeholders are not keys: a run of x or *, or "your…" right after the prefix (sk-ant-your-key-here).
+PLACEHOLDER='s/[xX*]{6,}/ /g
+s/((sk|rk)_(live|test)_|whsec_|glpat-|xox[baprs]-|xapp-|sk-((ant|proj|svcacct|admin)-)?(api03-)?|sb_secret_)[yY][oO][uU][rR][0-9A-Za-z_-]*/ /g'
+
+# A pipeline hides a step that fails, and the scan would pass without having looked. So every step reports failure.
+step() { "$@" || echo "$1" >>"$broken"; }
 
 # Added lines only, each as "<number of the file in the commit>:<line>".
 # The owner's git settings (diff tool, colours, "binary" files) must not hide anything: zero bytes are removed.
-# A run of x or * is a placeholder, not a key.
+# A file that becomes a link (or the reverse) is shown as deleted and then as new: one file, so counted once.
 added() {
-  git diff --cached -U0 --text --no-renames --no-color --no-ext-diff --no-textconv --submodule=short --diff-filter=d |
-    tr -d '\000' |
-    awk '/^diff --git / { header = 1; n++ }
+  step git diff --cached -U0 --text --no-renames --no-color --no-ext-diff --no-textconv --submodule=short --diff-filter=d |
+    step tr -d '\000' |
+    step awk '/^diff --git / { header = 1; n++ }
+         header && /^deleted file mode / { n-- }
          header { if (/^@@/) header = 0; next }
          /^\+/ && !/kit:allow-secret/ { print n ":" substr($0, 2) }' |
-    sed -E 's/[xX*]{6,}/ /g'
+    step sed -E "$PLACEHOLDER"
+}
+keys() { # prints the lines that hold a key
+  grep -aE -e "$PATTERN"
+  [ $? -le 1 ] || echo grep >>"$broken"      # 1 = nothing found, more = failed
 }
 
 # Passwords have no fixed shape, so only two clear cases count:
 #  - a setting named password with a random-looking value of 16 characters or more;
 #  - a database address with a password, on a real host (not this computer, not a placeholder).
 passwords() { # prints the lines that hold a password
-  awk '
+  step awk '
     function random(v) { sub(/[^a-z]+$/, "", v);   # "TestPassword123!" is a word with an ending
       return v ~ /[a-z][0-9]|[0-9][a-z]/ }
     function setting(l,   before, q, v, n) {
@@ -67,21 +81,21 @@ passwords() { # prints the lines that hold a password
           v = substr(l, 2); n = index(v, q); if (!n) continue
           v = substr(v, 1, n - 1)
         } else {                      # no quotes: a setting on its own line, not a variable in code
-          if (before !~ /^[ \t]*((#|\/\/|-)[ \t]*)?(export[ \t]+)?["a-z0-9_.-]*$/) continue
+          if (before !~ /^[ \t]*((#|\/\/|-)[ \t]*)?((export|env|arg)[ \t]+)?["a-z0-9_.-]*$/) continue
           v = l; sub(/[ \t]+#.*$/, "", v); sub(/[ \t\r]+$/, "", v)
           if (v ~ /\./) continue
         }
-        if (length(v) >= 16 && v !~ /[^a-z0-9+\/=_!@#%^&*~?.-]/ && v !~ /^[\/.#]/ && random(v)) return 1
+        if (length(v) >= 16 && v !~ /[^a-z0-9+\/=_!@#%^&*~?.-]/ && v !~ /^[\/.#]/ && v !~ /password|passwd/ && random(v)) return 1
       }
       return 0
     }
-    function address(l,   u, at, v, h) {
+    function address(l,   u, at, v, h, user) {
       while (match(l, /(postgres|postgresql|mysql|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver)(\+[a-z0-9]+)?:\/\/[^:\/@ "\047<>]*:[^\/@ "\047<>]+@[^\/:?, "\047`<>)]+/)) {
         u = substr(l, RSTART, RLENGTH); l = substr(l, RSTART + RLENGTH)
-        sub(/^[^:]*:\/\/[^:]*:/, "", u); at = index(u, "@"); v = substr(u, 1, at - 1); h = substr(u, at + 1)
-        if (h !~ /\./ || h ~ /^(127\.|0\.0\.0\.0|host\.docker\.internal)/) continue
-        if (v ~ /[][{}()]/ || v ~ /^[$%]/ || v ~ /^[x*.]+$/) continue
-        if (v ~ /^(my|your|the|db|user|some)?[-_]?(password|passwd|pass|pwd|pw|secret|changeme)[-_]?(here)?[0-9]*$/) continue
+        sub(/^[^:]*:\/\//, "", u); user = substr(u, 1, index(u, ":") - 1); u = substr(u, index(u, ":") + 1); at = index(u, "@"); v = substr(u, 1, at - 1); h = substr(u, at + 1)
+        if (h !~ /\./ || h ~ /^(127\.|0\.0\.0\.0|host\.docker\.internal)/ || h ~ /(^|\.)example\.(com|org|net)$/) continue
+        if (v ~ /[][{}()]/ || v ~ /^[$%]/ || v ~ /^[x*.]+$/ || v == user || v ~ /password|passwd/) continue
+        if (v ~ /^(my|your|the|db|user|some)?[-_]?(pass|pwd|pw|secret|changeme)[-_]?(here)?[0-9]*$/) continue
         return 1
       }
       return 0
@@ -89,34 +103,39 @@ passwords() { # prints the lines that hold a password
     { l = tolower($0); sub(/^[0-9]+:/, "", l); if (setting(l) || address(l)) print }'
 }
 
-names=$(mktemp) && found=$(mktemp) || { echo "agent-kit: could not run the secret scan (no temporary file)."; exit 1; }
-trap 'rm -f "$names" "$found"' EXIT
+names=$(mktemp) && found=$(mktemp) && broken=$(mktemp) || { echo "agent-kit: could not run the secret scan (no temporary file)."; exit 1; }
+trap 'rm -f "$names" "$found" "$broken"' EXIT
 
 # One file per line; a line break inside a name becomes \001.
 if ! git diff --cached --name-only -z --no-renames --no-ext-diff --diff-filter=d >"$found"; then
   echo "agent-kit: could not read the staged files, so the secret scan did not run. Nothing was committed."
   exit 1
 fi
-tr '\n\000' '\001\n' <"$found" >"$names"
+step tr '\n\000' '\001\n' <"$found" >"$names"
 : >"$found"
 
-# Secret files, by name (capitals do not matter). Examples and templates may be committed; their lines are still scanned.
-awk '
+# Secret files, by name (capitals do not matter, except for the private/ folder). Examples and templates may be committed; their lines are still scanned.
+step awk '
   { path = $0; n = split(tolower(path), part, "/"); b = part[n]; why = "" }
-  b ~ /\.(example|sample|template)$/ || b ~ /^(example|sample|template)\.env$/ { b = "" }
-  b ~ /^\.env(\..*)?$/ || b ~ /\.env$/ || b == ".envrc" ||
-  b ~ /\.(pem|key|p12|pfx|keystore)$/ || b ~ /^id_(rsa|dsa|ecdsa|ed25519)$/ ||
+  b ~ /[._-](example|sample|template)$/ || b ~ /^(example|sample|template)\.env$/ { b = "" }
+  b ~ /^\.env([._~-].*)?$/ || b ~ /\.env$/ || b == ".envrc" ||
+  b ~ /\.(pem|key|p12|pfx|keystore)(~|[._-](bak|backup|old|orig|copy))?$/ || b ~ /^id_(rsa|dsa|ecdsa|ed25519)$/ ||
   b ~ /^(.*[-_.])?credentials(\.(json|ya?ml|csv|ini|toml))?$/ { why = "secret file: should not be committed" }
   why == "" && path ~ /(^|\/)private\// { why = "inside a private/ folder" }
   why != "" { gsub(/[\001-\037]/, "?", path); print "  " path "  (" why ")" }
-' "$names" >"$found" || { echo "agent-kit: the secret scan failed. Nothing was committed."; exit 1; }
+' "$names" >"$found"
 
 # The lines themselves are never shown or written to disk: only the numbers of their files.
-{ added | grep -aE -e "$PATTERN"; added | passwords; } | cut -d: -f1 | sort -nu | while IFS= read -r n; do
+{ added | keys; added | passwords; } | step cut -d: -f1 | step sort -nu | while IFS= read -r n; do
   f=$(sed -n "${n}p" "$names" | tr -d '\n' | tr '\001-\037' '?')
   printf '  %s  (a line looks like a key or password)\n' "${f:-a file that could not be named}"
 done >>"$found"
 
+if [ -s "$broken" ]; then
+  echo "agent-kit: the secret scan could not finish (failed: $(sort -u "$broken" | tr '\n' ' ')), so nothing was committed."
+  [ ! -s "$found" ] || cat "$found"
+  exit 1
+fi
 if [ -s "$found" ]; then
   echo "agent-kit: this commit looks like it contains secrets:"
   cat "$found"

@@ -57,14 +57,27 @@ blocks "password in settings"   a.properties "export DB_PASS""WORD=$r" "$r"
 blocks "password in code"       a.js  "connect({ user, pass""word: '$r' })" "$r"
 blocks "password in a comment"  a.yml "# pass""word: $r" "$r"
 for db in postgres postgresql postgresql+asyncpg mysql mongodb+srv redis; do
-  blocks "$db address"          a.js  "const u = '$db://admin:$r${AT}db.example.com:5432/app'" "$r"
+  blocks "$db address"          a.js  "const u = '$db://admin:$r${AT}db.acme.internal:5432/app'" "$r"
 done
-blocks "address, only letters"  a.js  "postgres://admin:qwhzkdnvbe${AT}db.example.com/app" qwhzkdnvbe
+blocks "address, only letters"  a.js  "postgres://admin:qwhzkdnvbe${AT}db.acme.internal/app" qwhzkdnvbe
 blocks "address, second on line" a.js "postgres://a:b${AT}localhost/x postgres://admin:$r${AT}10.2.3.4/app" "$r"
+
+blocks "password in Dockerfile" Dockerfile "ENV DB_PASS""WORD=$r" "$r"
+
+# --- other spellings ---
+blocks "AWS secret, php"        a.php "'secret_""access_key' => '$r40'," "$r"
+blocks "AWS secret, go"         a.go  "secret""AccessKey := \"$r40\"" "$r"
+blocks "AWS secret, tab"        a.ini "$(printf 'aws_secret_%s\t=\t%s' access_key "$r40")" "$r"
+blocks "Supabase, camel case"   a.ts  "const supabaseService""RoleKey = 'eyJ$r40'" "$r"
+blocks "Supabase, small letters" a.yml "service_""role_key: eyJ$r40" "$r"
+blocks "PGP private key"        a.txt "-----BEGIN PGP ""PRIVATE KEY BLOCK-----"
+blocks "npm login, quotes"      a.txt "_auth""Token=\"$r40\"" "$r"
+blocks "Slack app token"        a.js  "xa""pp-1-A01-$r" "$r"
 
 # --- secret files, whatever is in them ---
 for f in .env .ENV .env.production prod.env .envrc server.key SERVER.KEY cert.pem app.p12 id_ed25519 id_ecdsa \
-         credentials.json gcp-credentials.json .aws/credentials config/credentials.yml private/notes.txt "my folder/prod.env"; do
+         credentials.json gcp-credentials.json .aws/credentials config/credentials.yml private/notes.txt "my folder/prod.env" \
+         .env-production .env_prod .env~ server.key.bak; do
   blocks "file $f" "$f" "A=1"
 done
 
@@ -83,6 +96,24 @@ fresh; put a.js "$live"; put .gitattributes "*.js -diff"; if scan; then bad "let
 fresh; put a.js "$live"; git -C "$R" config diff.external true; git -C "$R" config color.ui always
 if scan; then bad "let through: external diff tool"; fi
 
+# A step that fails must stop the commit, not let it pass unseen.
+fresh; put a.js "old"; git -C "$R" add -A; git -C "$R" -c user.name=t -c user.email=t@example.com commit -qm x
+o=$(git -C "$R" rev-parse HEAD:a.js); rm -f "$R/.git/objects/$(echo "$o" | cut -c1-2)/$(echo "$o" | cut -c3-)"
+put a.js "$live"; if scan; then bad "let through: git could not read the old version"; fi
+for tool in tr awk sed grep cut sort; do
+  mkdir -p "$TMP/no-$tool"; printf '#!/bin/sh\nexit 2\n' > "$TMP/no-$tool/$tool"; chmod +x "$TMP/no-$tool/$tool"
+  fresh; put a.js "ok"; git -C "$R" add -A
+  if (cd "$R" && PATH="$TMP/no-$tool:$PATH" sh "$ROOT/hooks/pre-commit") >/dev/null 2>&1; then bad "passes although $tool fails"; fi
+done
+
+# A file that becomes a link counts as one file, so the right name is shown.
+fresh; put b.js "x"; put m.js "x"; put z.js "x"; git -C "$R" add -A
+git -C "$R" -c user.name=t -c user.email=t@example.com commit -qm x
+rm "$R/b.js"; ln -s z.js "$R/b.js"; put m.js "$live"; put z.js "fine"
+if scan; then bad "let through: next to a new link"; fi
+case "$out" in *"  m.js  ("*) ;; *) bad "wrong file named next to a new link: $out" ;; esac
+case "$out" in *z.js*) bad "z.js named without a reason" ;; esac
+
 # Several files: every bad one is named, the good one is not.
 fresh; put one.js "$live"; put two.js "ok"; put three/.env "A=1"
 if scan; then bad "let through: several files"; fi
@@ -100,6 +131,19 @@ printf 'c\n' > "$R/a.js"; scan || bad "false alarm: key removed: $out"
 passes "example settings"       .env.example "DB_PASSWORD=change-me
 STRIPE_SECRET_KEY=sk_""test_xxxxxxxxxxxxxxxxxxxxxxxx
 DATABASE_URL=postgresql://postgres:[YOUR-PASSWORD]${AT}db.abc.supabase.co:5432/postgres"
+passes "example placeholders"   .env.example "A=gl""pat-your-gitlab-token-here
+B=xo""xb-your-bot-token
+C=sk-""ant-your-anthropic-key-here
+D=sk-""proj-your-openai-key-here
+E=sb_""secret_your_supabase_secret_key
+F=sk_""live_yourkeyhere
+G=postgres://postgres:postgres${AT}db.acme.internal/app
+H=postgres://app:mysecretpassword${AT}db.acme.internal/app"
+passes "words with a digit"     a.py "password = base64_encoded_password
+password=sha256_hashed_password
+login(password: 'e2e-test-password')
+password: 'auth.step2.password_label'"
+passes "example, with a dash"   .env-example "A="
 passes "example, other names"   .env.production.example "A="
 passes "example, other order"   example.env "A="
 passes "documentation"          a.md "Set STRIPE_KEY to sk_""live_... or sk_""test_yourkeyhere, OPENAI_API_KEY=sk-""your-key-here,

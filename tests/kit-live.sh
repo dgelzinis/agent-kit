@@ -153,6 +153,10 @@ sh "$KIT/install.sh" >/dev/null
 test -L "$hook" || fail "the owner's linked hook was replaced"
 grep -q mine "$TMP/linked-hook" || fail "the script behind the owner's linked hook was overwritten"
 
+echo "my-own-lint || exit 1" >> "$KIT/.git/hooks/pre-commit"
+sh "$KIT/install.sh" >/dev/null
+grep -rq my-own-lint "$HOME/.agent-kit-backup" || fail "lines the owner added to the kit's hook were lost"
+test ! -e "$KIT/.git/hooks/pre-commit.before" || fail "a temporary hook file was left behind"
 printf '#!/bin/sh\n# mine, also calls agent-kit\n' > "$KIT/.git/hooks/pre-commit"
 sh "$KIT/install.sh" >/dev/null
 grep -q mine "$KIT/.git/hooks/pre-commit" || fail "the owner's own pre-commit hook was replaced"
