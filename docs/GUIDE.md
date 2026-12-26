@@ -219,7 +219,7 @@ The hook works for every tool and for you. Bypass only when you mean it: `KIT_AL
   | Level | For |
   |---|---|
   | `low` | quick and simple |
-  | `medium` | everyday work, on the session's model and effort |
+  | `medium` (also `mid`, `std`, `standard`) | everyday work, on the session's model and effort |
   | `high` | mistakes or weak ideas are expensive |
 
   The level is the kit's own word. It is not Claude's effort setting, which happens to use the same words.

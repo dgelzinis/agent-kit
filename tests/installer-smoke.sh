@@ -90,7 +90,7 @@ done
 
 # Every skill has a level.
 for file in "$ROOT"/skills/*/SKILL.md "$ROOT"/admin/*/SKILL.md; do
-  grep -qxE '  level: (low|medium|high)' "$file" || { echo "$file: no level" >&2; exit 1; }
+  grep -qxE '  level: (low|medium|mid|std|standard|high)' "$file" || { echo "$file: no level" >&2; exit 1; }
 done
 
 # A mistake in a level or a model stops the installer before it changes anything.
@@ -113,6 +113,16 @@ grep -v '^high' "$TMP/models.ok" > "$ROOT/claude/models.conf";  rejects "no line
 cp "$ROOT/admin/ka-retro/SKILL.md" "$TMP/retro.ok"
 sed 's/^  level: .*/  level: high/' "$TMP/retro.ok" > "$ROOT/admin/ka-retro/SKILL.md"; rejects "an admin skill must be 'medium'"
 cp "$TMP/retro.ok" "$ROOT/admin/ka-retro/SKILL.md"
+
+# Medium has other names: accepted in skills and admin skills, and they all give the shared skill.
+for name in mid std standard; do
+  set_level k-task $name
+  sed "s/^  level: .*/  level: $name/" "$TMP/retro.ok" > "$ROOT/admin/ka-retro/SKILL.md"
+  sh "$ROOT/install.sh" >/dev/null
+  test "$(readlink "$HOME/.claude/skills/k-task")" = "$ROOT/skills/k-task"
+done
+cp "$TMP/retro.ok" "$ROOT/admin/ka-retro/SKILL.md"
+echo "std opus high" >> "$ROOT/claude/models.conf"; rejects "only 'low' and 'high' can have a model"
 
 # Back to medium: Claude Code gets the shared skill again.
 set_level k-next medium

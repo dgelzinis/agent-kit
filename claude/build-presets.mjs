@@ -6,6 +6,9 @@ import path from 'node:path';
 
 const MODELS = ['opus', 'sonnet', 'haiku', 'fable'];
 const LEVELS = ['low', 'medium', 'high'];
+const MEDIUM_NAMES = ['mid', 'std', 'standard']; // other names for medium
+const levelName = (name) => (MEDIUM_NAMES.includes(name) ? 'medium' : name);
+const levelIn = (frontmatter) => levelName(frontmatter.match(/^metadata:\n  level: *(.*?) *$/m)?.[1]);
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 const kit = process.argv[2];
@@ -24,7 +27,8 @@ fs.readFileSync(path.join(kit, 'claude/models.conf'), 'utf8').split('\n').forEac
   if (cells[0] === '') return;
   const where = `claude/models.conf line ${i + 1}`;
   if (cells[0] === 'separate') { separate = separate.concat(cells.slice(1)); return; }
-  const [level, model, effort] = cells;
+  const [, model, effort] = cells;
+  const level = levelName(cells[0]);
   if (cells.length !== 3) fail(`${where}: expected a level, a model and an effort.`);
   if (level === 'medium' || !LEVELS.includes(level)) fail(`${where}: only 'low' and 'high' can have a model.`);
   if (!MODELS.includes(model)) fail(`${where}: unknown model '${model}'. Use one of: ${MODELS.join(', ')}.`);
@@ -43,8 +47,8 @@ for (const skill of fs.readdirSync(path.join(kit, 'skills')).sort()) {
   if (!fs.existsSync(file)) continue;
   const where = `skills/${skill}/SKILL.md`;
   const [, frontmatter, body] = fs.readFileSync(file, 'utf8').match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/) ?? fail(`${where} has no frontmatter.`);
-  const level = frontmatter.match(/^metadata:\n  level: *(.*?) *$/m)?.[1];
-  if (!LEVELS.includes(level)) fail(`${where}: level is '${level ?? 'missing'}'. Use one of: ${LEVELS.join(', ')}.`);
+  const level = levelIn(frontmatter);
+  if (!LEVELS.includes(level)) fail(`${where}: level is '${level ?? 'missing'}'. Use one of: ${LEVELS.join(', ')} (or ${MEDIUM_NAMES.join(', ')} for medium).`);
   const preset = presetOf.get(level);
   if (!preset) continue; // medium: nothing to fill in
   // context: fork is what makes the model hold when Claude starts the skill itself. Without it only the effort holds.
@@ -63,7 +67,7 @@ for (const skill of separate) {
 // Skills in admin/ are linked only inside the kit and never get a copy, so another level would do nothing.
 for (const skill of fs.readdirSync(path.join(kit, 'admin'))) {
   const file = path.join(kit, 'admin', skill, 'SKILL.md');
-  if (fs.existsSync(file) && !/^  level: medium$/m.test(fs.readFileSync(file, 'utf8'))) fail(`admin/${skill}/SKILL.md: an admin skill must be 'medium'.`);
+  if (fs.existsSync(file) && levelIn(fs.readFileSync(file, 'utf8')) !== 'medium') fail(`admin/${skill}/SKILL.md: an admin skill must be 'medium'.`);
 }
 
 if (checkOnly) {
