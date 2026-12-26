@@ -18,10 +18,10 @@ Runs from an up-to-date `main` with nothing uncommitted. Works whether or not `m
 4. **Security** (`product` mode): run `/k-security <last-tag>..HEAD` (the changes since the last tag), unless every merged PR in the list already had one. "Must fix" findings stop the release.
 5. **Project-specific steps**: run what the project's `AGENTS.md` → Release lists (e.g. refresh screenshots, a version script with its "don't commit/tag" option).
 6. **Release PR**:
-   - `git switch -c release/<version>`, commit `chore(release): <version>`, push, `gh pr create --title "chore(release): <version>" --body "<list of PRs>"`.
+   - `git switch -c release/<version>` (inside the kit itself, `~/GIT/agent-kit`, use a separate copy: `git worktree add -b release/<version> ../agent-kit-release origin/main`), commit `chore(release): <version>`, push, `gh pr create --title "chore(release): <version>" --body "<list of PRs>"`.
    - Tell the user to merge it once CI is green. Wait; if the session ends, running `/k-release` again resumes here.
 7. **Tag and publish** after the merge:
-   - `git switch main && git pull`
+   - `git switch main && git pull` (inside the kit itself: `kit update`, then `git worktree remove ../agent-kit-release`)
    - `git tag <version> && git push origin <version>`
    - `gh release create <version> --generate-notes`
 8. Report the release link.

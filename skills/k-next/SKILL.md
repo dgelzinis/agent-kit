@@ -11,6 +11,7 @@ Keep this cheap: use `git` and `gh`, do not read docs or large files.
 `<base>` is the project's `Base branch:` from its `AGENTS.md` (default `main`).
 
 1. **Local state**
+   - `kit check` (command missing → skip): it prints a WARNING → put that and its fix first in the report. Do not fix it yourself.
    - `git status --short` and `git branch --show-current`
    - If on a branch other than `<base>`: `git log origin/<base>..HEAD --oneline` (work in progress). If the branch name starts with an issue number, read that issue's latest `## Handoff` comment (`gh issue view <n> --comments`) and lead the report with its **Next** step.
 2. **Open pull requests**: `gh pr list --author @me --json number,title,headRefName,statusCheckRollup,reviewDecision`
@@ -25,6 +26,7 @@ Keep this cheap: use `git` and `gh`, do not read docs or large files.
    - Anything blocked.
 5. Ask which one to take. When the user picks an issue:
    - Uncommitted changes or unpushed work on the current branch → stop and ask what to do with them first (commit, `/k-handoff`, or leave).
+   - Inside the kit itself (`~/GIT/agent-kit`): `kit work <number>` instead of the next three commands, and continue in the copy it makes. That folder stays on `main`.
    - `git switch <base> && git pull`
    - `git switch -c <number>-<short-kebab-name>`
    - `gh issue edit <number> --add-label in-progress` (label missing → `gh label create in-progress --color FBCA04` first)

@@ -88,6 +88,7 @@ A project may add its own skills in `.agents/skills/` under new names; do not co
 - Never read, print or copy secrets: `.env*` (except `.env.example`), `private/`, `*.pem`, `*.key`, credentials files. If a task seems to need one, stop and ask.
 - Repositories on the kit have a pre-commit hook (`kit hooks`): it blocks commits on `main` and commits containing secrets. Never bypass it (`--no-verify`, `KIT_ALLOW_MAIN`, `KIT_ALLOW_SECRET`) without my OK; fix the cause instead.
 - Never run destructive commands without my OK: `git push --force`, `git reset --hard`, `rm -rf`, dropping tables, running migrations against production.
+- The kit folder `~/GIT/agent-kit` is live in every project. Keep it on `main`: never edit it or switch branches in it. Change the kit in a separate copy (`kit work <issue>`); after the merge, `kit update` makes it live.
 - Database changes only through migration files in the repo, via `/k-code database`. Agents never apply migrations to a live database.
 - Do not add dependencies without saying why in the PR.
 

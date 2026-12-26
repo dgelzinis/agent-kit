@@ -7,6 +7,7 @@
 #    so they show up only when you work inside the kit.
 #  - Adds secret-file deny rules to ~/.claude/settings.json (merged, never overwritten).
 #  - Installs the `kit` helper to ~/.local/bin.
+#  - Adds a git hook to this repo that warns when this folder leaves main.
 # Anything it would replace is first copied to ~/.agent-kit-backup/<time>/.
 set -e
 
@@ -14,6 +15,14 @@ set -e
 command -v node >/dev/null 2>&1 || { echo "agent-kit: Node.js is required by install.sh. Install Node.js and run this script again."; exit 1; }
 
 KIT=$(cd "$(dirname "$0")" && pwd)
+
+# A separate copy (git worktree, from `kit work`) has a .git file instead of a folder.
+# Installing from it would make its unfinished changes live in every project.
+if [ -f "$KIT/.git" ]; then
+  echo "agent-kit: $KIT is a separate copy for unfinished work. Nothing was installed."
+  echo "  After the change is merged, run:  kit update"
+  exit 1
+fi
 STAMP=$(date +%Y%m%d-%H%M%S)
 BACKUP="$HOME/.agent-kit-backup/$STAMP"
 backed_up=0
@@ -116,6 +125,22 @@ case ":$PATH:" in
   *":$HOME/.local/bin:"*) ;;
   *) echo "  add to your ~/.zshrc:  export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
 esac
+
+echo "Branch warning (this repo only)"
+hook="$KIT/.git/hooks/post-checkout"
+if [ ! -d "$KIT/.git" ]; then
+  echo "  skipped: not the main clone"
+elif [ -n "$(git -C "$KIT" config core.hooksPath || true)" ]; then
+  echo "  skipped: git uses a custom hooks folder (core.hooksPath). 'kit check' still warns."
+elif [ -L "$hook" ] || { [ -e "$hook" ] && ! grep -qx "# agent-kit post-checkout hook\..*" "$hook"; }; then
+  echo "  skipped: $hook already exists and is not from agent-kit. 'kit check' still warns."
+else
+  # A copy, not a link: an older branch may not have the file.
+  mkdir -p "$KIT/.git/hooks"
+  cp "$KIT/hooks/post-checkout" "$hook"
+  chmod +x "$hook"
+  echo "  installed"
+fi
 
 command -v gh >/dev/null 2>&1 || echo "Note: install the GitHub CLI (brew install gh) and run: gh auth login"
 

@@ -28,20 +28,20 @@ The kit is **linked**, not copied. `install.sh` puts links in the places each to
 | Codex | `~/.codex/AGENTS.md`, `~/.agents/skills/<name>` |
 | Gemini CLI | `~/.gemini/GEMINI.md`, `~/.agents/skills/<name>` |
 
-All of them point back into this folder. So:
+All of them point back into this folder, so **whatever is in it is live in every project**. Keep it on `main` and make changes in a separate copy (section 11). So:
 
-| You change… | What to do |
+| You merged a change to… | What to do |
 |---|---|
-| A skill, a stack pack, or the global `AGENTS.md` | Nothing. It applies in the next agent session, in every project. Commit and push to keep the backup. |
-| **Add or rename a skill** | Run `sh install.sh` once in this folder (it creates the new links). Not per project. |
-| The `kit` helper (`bin/`) | Nothing (linked to `~/.local/bin/kit`). |
-| Templates (`templates/project/`) | Nothing for new projects. Existing projects keep their own copies (`AGENTS.md`, `.github/`); ask `/ka-project setup` in a project to bring it up to date if needed. |
+| A skill, a stack pack, or the global `AGENTS.md` | Run `kit update`. It applies in the next agent session, in every project. |
+| **Add or rename a skill** | Run `kit update` (it also creates the new links). Not per project. |
+| The `kit` helper (`bin/`) | Run `kit update`. |
+| Templates (`templates/project/`) | Run `kit update`; new projects then get them. Existing projects keep their own copies (`AGENTS.md`, `.github/`); ask `/ka-project setup` in a project to bring it up to date if needed. |
 
 Per-project files (`<project>/AGENTS.md`, `<project>/CLAUDE.md`, `<project>/.github/`) change only inside that project, when its facts change.
 
 Notes:
 - Start a **new** agent session after a change; a running session keeps what it loaded at start.
-- When Claude edits the kit from a cloud session it cannot overwrite `AGENTS.md` (it is Claude's live global rules file). It saves `AGENTS.new.md` instead; apply it with `mv AGENTS.new.md AGENTS.md`. Editing it yourself needs no extra step.
+- When Claude edits the kit from a cloud session it cannot overwrite `AGENTS.md` (it is Claude's live global rules file). It saves `AGENTS.new.md` instead; in a separate copy, apply it with `mv AGENTS.new.md AGENTS.md`, then open a pull request.
 - `install.sh` is safe to run any time. Anything it replaces is first copied to `~/.agent-kit-backup/<time>/`.
 
 ## 3. First-time setup (once per computer)
@@ -58,6 +58,9 @@ What `install.sh` does:
 3. Links the reviewer subagent for Claude Code.
 4. Backs up the existing `~/.claude/settings.json`, then merges permission rules: blocks reading `.env`, `private/` and key files; allows reading this kit. Existing settings are preserved.
 5. Installs the `kit` command to `~/.local/bin`.
+6. Adds a git hook to this repo only, which warns when this folder leaves `main`. A hook of your own is left alone.
+
+It refuses to run from a separate copy, because that would make unfinished work live.
 
 Labels used by the workflow, once per repo (`/ka-project setup` does this for projects):
 ```sh
@@ -115,6 +118,8 @@ Kit skills use two prefixes: `k-` for doing work and `ka-` for administering the
 | `kit work <n>` / `kit done <n>` / `kit list` | Worktrees for parallel agents |
 | `kit help` | List all skills with one line each |
 | `kit hooks` | Install the pre-commit hook in the current repo |
+| `kit check` | Is the installed kit on `main` and up to date? Says how to fix it if not |
+| `kit update` | Make the merged version of the kit live in all projects |
 | `kit stats [--all] [--days N]` | Workflow numbers from GitHub |
 
 **Skills with modes.** `/k-code`, `/k-design` and `/ka-project` are one skill each with several modes. The `SKILL.md` is a short front door that picks the mode (or takes it from you: `/k-code refactor`) and then follows that mode's own steps from `modes/<mode>.md` in the same folder, so each mode keeps its strict rules. One name to remember, no blurred procedures.
@@ -191,6 +196,7 @@ Written rules get skipped sometimes. These are enforced:
 | Check | Where | What it does |
 |---|---|---|
 | Pre-commit hook | each repo, installed with `kit hooks` | Blocks commits on `main` (product and prototype mode) and commits that add `.env` files, key files, anything under `private/`, or lines that look like live keys (Stripe, AWS, GitHub, Google, Anthropic/OpenAI, Supabase secret keys, private keys) |
+| Branch warning | this repo, installed by `install.sh` | Warns when the live kit folder leaves `main` (git cannot block it). `kit check` and `/k-next` warn too |
 | Claude Code deny rules | `~/.claude/settings.json` (from `install.sh`) | Claude cannot read `.env`, `private/` or key files |
 | CI | each repo's `.github/workflows` | Lint, build and tests on every pull request |
 | Dependabot | each product repo's `.github/dependabot.yml` + GitHub setting | Pull requests for security updates |
@@ -200,8 +206,9 @@ The hook works for every tool and for you. Bypass only when you mean it: `KIT_AL
 
 ## 11. Changing the kit yourself
 
-- Edit a skill or rule → save → commit and push. Done.
-- New skill → `skills/k-<name>/SKILL.md` (work), `skills/ka-<name>/SKILL.md` (project admin) or `admin/ka-<name>/SKILL.md` (kit-only, linked just inside this repo) with `name` and `description` at the top, add it to the table in `AGENTS.md` → Skills, run `sh install.sh`.
+- Change a skill or rule → `kit work <issue>` in this folder makes a separate copy (`../agent-kit-<issue>`) → edit there → pull request → merge → `kit update`, then `kit done <issue>` in this folder.
+- Try a change before merging → tell the agent, in any project: "follow `~/GIT/agent-kit-<issue>/skills/<name>/SKILL.md`". Other projects are not affected. Files that skill names by the path `~/GIT/agent-kit` still come from `main`.
+- New skill → `skills/k-<name>/SKILL.md` (work), `skills/ka-<name>/SKILL.md` (project admin) or `admin/ka-<name>/SKILL.md` (kit-only, linked just inside this repo) with `name` and `description` at the top, add it to the table in `AGENTS.md` → Skills; `kit update` links it after the merge.
 - Skills are shared by every tool, so their frontmatter has only `name` and `description`: no model, no tool-specific keys. Set the default model in each tool; in Claude Code, `/model opus` once. Settings for one tool go in that tool's folder: `claude/agents/reviewer.md` runs reviews on `opus` (a session already on an older Opus keeps that version).
 - New stack pack → `stacks/<tech>.md` (under ~40 lines), then list it in the projects that use it (`Stacks:` line).
 - Size limit: at most 15 work skills (`k-`) and 5 admin skills (`ka-`). At the limit, a new skill replaces or merges with an existing one. Every skill's description is loaded into every session, so fewer is better. `kit help` shows the count; `install.sh` warns when the limit is passed.

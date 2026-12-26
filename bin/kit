@@ -5,6 +5,8 @@
 #   kit help           list all skills with one line each
 #   kit list           list worktrees
 #   kit hooks          install the agent-kit pre-commit hook in this repo (no commits on main, secret scan)
+#   kit check          is the installed kit on main and up to date? (exit 1 when not)
+#   kit update         make the merged version of the kit live in all projects
 #   kit stats [--all] [--days N]   workflow numbers from GitHub (see kit-stats.mjs)
 set -e
 
@@ -38,7 +40,7 @@ if [ "$cmd" = help ] || [ -z "$cmd" ]; then
   a=$(ls "$kit"/skills/ka-*/SKILL.md "$kit"/admin/*/SKILL.md 2>/dev/null | wc -l | tr -d ' ')
   echo "Count:       $w of 15 work skills, $a of 5 admin skills"
   echo "Daily flow:  /k-next or /k-task <idea>  ->  you OK the task  ->  you OK the plan  ->  agent builds, ships, reviews  ->  you look and merge"
-  echo "Terminal:    kit help | kit work <issue> | kit done <issue> | kit list | kit hooks | kit stats [--all]"
+  echo "Terminal:    kit help | kit work <issue> | kit done <issue> | kit list | kit hooks | kit check | kit update | kit stats [--all]"
   echo "Full guide:  $kit/README.md and $kit/docs/GUIDE.md"
   exit 0
 fi
@@ -46,6 +48,58 @@ if [ "$cmd" = stats ]; then
   self=$(readlink "$0" 2>/dev/null || echo "$0")
   shift
   exec node "$(dirname "$self")/kit-stats.mjs" "$@"
+fi
+if [ "$cmd" = check ] || [ "$cmd" = update ]; then
+  self=$(readlink "$0" 2>/dev/null || echo "$0")
+  kit=$(cd "$(dirname "$self")/.." && pwd)
+  if [ -f "$kit/.git" ]; then
+    echo "kit: $kit is a separate copy, not the installed kit. Run the installed command: kit $cmd"
+    exit 1
+  fi
+  [ -d "$kit/.git" ] || { echo "kit: $kit is not a git clone, so it cannot be checked or updated."; exit 1; }
+
+  unpushed_fix="move them to a branch and open a pull request. See: git -C \"$kit\" log origin/main..main"
+  problems=0
+  problem() { # problem <what is wrong> <how to fix it>
+    echo "agent-kit WARNING: $1"
+    echo "  Fix: $2"
+    problems=1
+  }
+  branch=$(git -C "$kit" symbolic-ref --short -q HEAD || echo "no branch")
+  [ "$branch" = main ] || problem "the installed kit is on '$branch', not main. All your projects are using it." \
+    "git -C \"$kit\" switch main"
+  [ -z "$(git -C "$kit" status --porcelain)" ] || problem "the installed kit has uncommitted changes. All your projects are using them." \
+    "move them to a separate copy (kit work <issue>), or undo them. See: git -C \"$kit\" status"
+
+  if [ "$cmd" = update ]; then
+    [ "$problems" = 0 ] || { echo "kit: not updated."; exit 1; }
+    git -C "$kit" pull --ff-only --quiet origin main || { echo "kit: not updated. Could not bring main up to date (see above)."; exit 1; }
+    ahead=$(git -C "$kit" rev-list --count FETCH_HEAD..main)
+    if [ "$ahead" != 0 ]; then
+      problem "the installed kit has commits on main that are not on GitHub ($ahead)." "$unpushed_fix"
+      echo "kit: not updated."
+      exit 1
+    fi
+    exec sh "$kit/install.sh"
+  fi
+
+  # Could not fetch (offline, no permission): compare with what is already known instead.
+  latest=origin/main; fetched=no
+  # Never wait for a password or passphrase here: agents run this. Keeps the owner's own ssh command.
+  ssh_cmd=${GIT_SSH_COMMAND:-$(git -C "$kit" config core.sshCommand || echo "${GIT_SSH:-ssh}")}
+  if GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$ssh_cmd -o BatchMode=yes" git -C "$kit" fetch --quiet origin main 2>/dev/null; then latest=FETCH_HEAD; fetched=yes; fi
+  if git -C "$kit" rev-parse -q --verify "$latest" >/dev/null; then
+    behind=$(git -C "$kit" rev-list --count "main..$latest")
+    ahead=$(git -C "$kit" rev-list --count "$latest..main")
+    [ "$behind" = 0 ] || problem "the installed kit is behind main (commits missing: $behind)." "kit update"
+    [ "$ahead" = 0 ] || problem "the installed kit has commits on main that are not on GitHub ($ahead)." "$unpushed_fix"
+  fi
+  if [ "$fetched" = no ]; then
+    echo "agent-kit: could not check for a newer version (offline, or no permission to fetch)."
+  elif [ "$problems" = 0 ]; then
+    echo "agent-kit: on main and up to date."
+  fi
+  exit "$problems"
 fi
 root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "kit: not inside a git repository"; exit 1; }
 repo=$(basename "$root")
@@ -103,7 +157,7 @@ case "$cmd" in
     echo "It blocks commits on main (product/prototype mode) and commits that contain secrets."
     ;;
   *)
-    echo "usage: kit work <issue> | kit done <issue> | kit list | kit hooks | kit stats [--all] [--days N]"
+    echo "usage: kit work <issue> | kit done <issue> | kit list | kit hooks | kit check | kit update | kit stats [--all] [--days N]"
     exit 1
     ;;
 esac

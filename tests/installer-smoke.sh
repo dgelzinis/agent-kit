@@ -6,6 +6,10 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 export HOME="$TMP/home"
+# Install from a temporary copy, so the real repository (its git hooks, its .claude/) is not touched either.
+mkdir -p "$TMP/kit"
+(cd "$ROOT" && git ls-files -z --cached --others --exclude-standard | xargs -0 tar cf -) | tar xf - -C "$TMP/kit"
+ROOT=$(cd "$TMP/kit" && pwd)
 mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.gemini"
 printf 'existing claude config\n' > "$HOME/.claude/CLAUDE.md"
 printf 'existing codex config\n' > "$HOME/.codex/AGENTS.md"
