@@ -75,6 +75,10 @@ says "outdated copies" "$kit" check
 "$kit" update >/dev/null
 test ! -e "$KIT/claude/generated/k-design/old-file" || fail "kit update kept a file the skill no longer has"
 
+# Opening the folder in Finder is not a change.
+touch "$KIT/claude/generated/.DS_Store" "$KIT/claude/generated/k-design/.DS_Store"
+"$kit" check >/dev/null || fail "kit check warns about a Finder file"
+
 # The built copies are gone: check says so, update brings them back.
 rm -rf "$KIT/claude/generated"
 says "missing" "$kit" check

@@ -11,6 +11,8 @@ const levelName = (name) => (MEDIUM_NAMES.includes(name) ? 'medium' : name);
 const levelIn = (frontmatter) => levelName(frontmatter.match(/^metadata:\n  level: *(.*?) *$/m)?.[1]);
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
+const filesIn = (folder) => fs.readdirSync(folder).filter((f) => f !== '.DS_Store'); // Finder creates these
+
 const kit = process.argv[2];
 const checkOnly = process.argv[3] === '--check';
 const out = path.join(kit, 'claude', 'generated');
@@ -55,7 +57,7 @@ for (const skill of fs.readdirSync(path.join(kit, 'skills')).sort()) {
   const keys = separate.includes(skill)
     ? `model: ${preset.model}\neffort: ${preset.effort}\ncontext: fork\nbackground: false`
     : `effort: ${preset.effort}`;
-  const extras = fs.readdirSync(folder).filter((f) => f !== 'SKILL.md' && f !== '.DS_Store');
+  const extras = filesIn(folder).filter((f) => f !== 'SKILL.md');
   const note = `<!-- Built by install.sh. Edit skills/${skill}/SKILL.md instead. -->`;
   presets.push({ skill, level, preset, folder, extras, text: `---\n${frontmatter}\n${keys}\n---\n${note}\n${body}` });
 }
@@ -72,12 +74,12 @@ for (const skill of fs.readdirSync(path.join(kit, 'admin'))) {
 }
 
 if (checkOnly) {
-  const built = fs.existsSync(out) ? fs.readdirSync(out).filter((f) => f !== '.gitignore').sort() : [];
+  const built = fs.existsSync(out) ? filesIn(out).filter((f) => f !== '.gitignore').sort() : [];
   const same = built.join() === presets.map((p) => p.skill).join()
     && presets.every(({ skill, extras, text }) => {
       const file = path.join(out, skill, 'SKILL.md');
       return fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text
-        && fs.readdirSync(path.join(out, skill)).sort().join() === ['SKILL.md', ...extras].sort().join();
+        && filesIn(path.join(out, skill)).sort().join() === ['SKILL.md', ...extras].sort().join();
     });
   process.exit(same ? 0 : 1);
 }
