@@ -71,7 +71,7 @@ blocks "AWS secret, tab"        a.ini "$(printf 'aws_secret_%s\t=\t%s' access_ke
 blocks "Supabase, camel case"   a.ts  "const supabaseService""RoleKey = 'eyJ$r40'" "$r"
 blocks "Supabase, small letters" a.yml "service_""role_key: eyJ$r40" "$r"
 blocks "PGP private key"        a.txt "-----BEGIN PGP ""PRIVATE KEY BLOCK-----"
-blocks "npm login, quotes"      a.txt "_auth""Token=\"$r40\"" "$r"
+blocks "npm login, quotes"      a.txt "//registry.npmjs.org/:_auth""Token=\"$r40\"" "$r"
 blocks "Slack app token"        a.js  "xa""pp-1-A01-$r" "$r"
 
 # --- secret files, whatever is in them ---
@@ -143,6 +143,8 @@ passes "words with a digit"     a.py "password = base64_encoded_password
 password=sha256_hashed_password
 login(password: 'e2e-test-password')
 password: 'auth.step2.password_label'"
+passes "token field in code"     a.ts "this._authToken = generateAuthTokenForUser(user);
+import x from 'xapp-navigation-container'"
 passes "example, with a dash"   .env-example "A="
 passes "example, other names"   .env.production.example "A="
 passes "example, other order"   example.env "A="
