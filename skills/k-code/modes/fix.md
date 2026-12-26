@@ -2,7 +2,7 @@
 
 Do not guess-and-patch. A bug is fixed when a test that failed now passes.
 
-1. **Understand the report.** No issue yet → create one (`gh issue create`, label `bug`) so the fix has a home. From the issue or the user: what happened, what was expected, where (page, endpoint, data), since when. Missing a step to reproduce → ask one precise question.
+1. **Understand the report.** No issue yet → `/k-task` first (label `bug`): the owner sees the task before the issue is created. From the issue or the user: what happened, what was expected, where (page, endpoint, data), since when. Missing a step to reproduce → ask one precise question.
 2. **Check history first.** `gh issue list --label lesson --state all --search "<area>"`, and the project's history docs if any (e.g. `docs/history/`). A repeat bug usually has a known cause.
 3. **Reproduce.** Smallest way that shows it: a unit test, a script, a request, or the browser. Write down the exact steps and the actual vs expected result.
 4. **Failing test.** Add a test that fails for exactly this reason (name it after the behaviour, e.g. `REGRESSION: …`). Run it and show it fails.

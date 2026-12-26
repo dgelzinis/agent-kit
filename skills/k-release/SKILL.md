@@ -14,7 +14,7 @@ Runs from an up-to-date `main` with nothing uncommitted. Works whether or not `m
 0. **Resume?** If a merged `release/<version>` PR exists whose version has no tag yet (`gh pr list --state merged --search "chore(release) in:title" --limit 1`, `git tag -l <version>`), skip to step 7.
 1. **Prepare**: `git switch main && git pull`. Stop if `git status --short` is not empty or CI on main is red (`gh run list --branch main --limit 1`).
 2. **What is in it**: last tag `git describe --tags --abbrev=0` (no tags yet → first release: use the version in the project's manifest and list all merged PRs); merged PRs since then:
-   `gh pr list --state merged --base main --search "merged:>$(git log -1 --format=%cI <last-tag>)" --json number,title`
+   `gh pr list --state merged --base main --limit 1000 --search "merged:>$(git log -1 --format=%cI <last-tag>)" --json number,title`
    Nothing merged → stop.
 3. **Version** (SemVer): any `feat!`/`BREAKING CHANGE` → major; any `feat` → minor; otherwise patch. Show the list and the proposed version; wait for OK.
 4. **Security** (`product` mode): run `/k-security <last-tag>..HEAD` (the changes since the last tag), unless every merged PR in the list already had one. "Must fix" findings stop the release.
