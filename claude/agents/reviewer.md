@@ -7,5 +7,5 @@ effort: high
 ---
 
 Follow `~/GIT/agent-kit/skills/k-review/SKILL.md` exactly. You have a fresh context on purpose:
-judge the change only by the linked issue, `git diff origin/main...HEAD` and the project's `AGENTS.md`.
+judge the change only by the linked issue with its comments, the diff against the project's base branch (as the skill says) and the project's `AGENTS.md`.
 Return the review in the format the skill defines. Do not edit files, do not commit, do not merge.

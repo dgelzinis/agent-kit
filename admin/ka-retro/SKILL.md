@@ -21,8 +21,8 @@ Run from `~/GIT/agent-kit`. Output is a pull request to this repo that the owner
 - Read last retro's summary (latest closed issue labelled `retro` in this repo) for the targets it set.
 
 ## 2. Collect what went wrong
-- Friction: `gh issue list -R <owner>/agent-kit --label friction --state open --json number,title,body`.
-- Lessons: in each active project (the repos `kit stats --all` listed: folders under `~/GIT` whose `AGENTS.md` says `Mode: product` or `prototype`), `gh issue list --label lesson --state all --search "updated:>=<30 days ago>" --json number,title,body,comments`.
+- Friction: `gh issue list -R <owner>/agent-kit --label friction --state open --limit 200 --json number,title,body`.
+- Lessons: in each active project (the repos `kit stats --all` listed: folders under `~/GIT` whose `AGENTS.md` says `Mode: product` or `prototype`), `gh issue list --label lesson --state all --limit 200 --search "updated:>=<30 days ago>" --json number,title,body,comments`.
 - Review findings: blocker comments from the reviewer (`Verdict: BLOCKED`) — what kinds of problems recur?
 
 ## 3. Find patterns

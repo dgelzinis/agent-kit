@@ -13,7 +13,7 @@ You are the lead. You split, start or coordinate workers, track and warn. Worker
 Never edit product code yourself. Never merge. At most 3 workers at a time. `<base>` is the project's `Base branch:` (default `main`).
 
 ## 1. Split (checkpoint 2 of 3)
-1. Read the issue (`gh issue view <n> --comments`), the project's `AGENTS.md`, and only the code needed to see boundaries.
+1. Read the issue (`gh issue view <n> --json title,body,comments`), the project's `AGENTS.md`, and only the code needed to see boundaries.
 2. Propose 2–4 sub-issues that **do not edit the same files**. Typical split: data/API · UI · tests/demo data. For each: title `[#<n>] <part>`, "What", "Done when", **"Files/areas it may touch"**, **"Depends on #…"** (if any). Say which can run at the same time and which wait.
 3. Show the split and ask one question: **"Run the workers automatically, or will you drive them yourself?"** Suggest *yourself* when a part touches payments, sign-in, permissions or a database migration, or when your tool cannot start subagents. Skill settings (`### Flow` → `Large tasks:`) may already answer it.
 4. Wait for the OK. Then create the sub-issues (`gh issue create … --label sub-issue`, body piped with `--body-file -`) and add a checklist of them to the parent issue.
@@ -41,7 +41,7 @@ cd ../<repo>-<sub-issue> && claude    # or: codex
 A new worktree has no installed packages and no `.env`: the worker runs the project's install command first; the owner copies any `.env` it needs.
 
 ## /k-lead status (either mode)
-For the parent issue, check each sub-issue: issue state, label, its pull request (branches are named `<sub-issue>-…`: `gh pr list --state all --json number,state,headRefName` and match the prefix), CI (`gh pr checks <pr>`).
+For the parent issue, check each sub-issue: issue state, label, its pull request (branches are named `<sub-issue>-…`: `gh pr list --state all --limit 200 --json number,state,headRefName` and match the prefix), CI (`gh pr checks <pr>`).
 Report as a table: sub-issue · worker state · pull request · CI · next action. Then:
 - **Unblocked:** dependency merged → say which can start now (automatic mode: offer to start it).
 - **Conflicts:** two open pull requests touch the same file → say which to merge first and which must rebase.
