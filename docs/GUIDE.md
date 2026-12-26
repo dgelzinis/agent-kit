@@ -58,7 +58,7 @@ What `install.sh` does:
 3. Links the reviewer subagent for Claude Code.
 4. Backs up the existing `~/.claude/settings.json`, then merges permission rules: blocks reading `.env`, `private/` and key files; allows reading this kit. Existing settings are preserved.
 5. Installs the `kit` command to `~/.local/bin`.
-6. Adds a git hook to this repo only, which warns when this folder leaves `main`. A hook of your own is left alone.
+6. Adds two git hooks to this repo only: a warning when this folder leaves `main`, and the pre-commit check from section 10. A hook of your own is left alone.
 
 It refuses to run from a separate copy, because that would make unfinished work live.
 
@@ -195,7 +195,7 @@ Written rules get skipped sometimes. These are enforced:
 
 | Check | Where | What it does |
 |---|---|---|
-| Pre-commit hook | each repo, installed with `kit hooks` | Blocks commits on `main` (product and prototype mode) and commits that add `.env` files, key files, anything under `private/`, or lines that look like live keys (Stripe, AWS, GitHub, Google, Anthropic/OpenAI, Supabase secret keys, private keys) |
+| Pre-commit hook | each repo, installed with `kit hooks` (this repo: by `install.sh`) | Blocks commits on `main` (product and prototype mode) and commits that add secret files (`.env`, `prod.env`, `.envrc`, `*.pem`, `*.key`, `credentials.json`, anything under `private/`) or lines that look like a real key (Stripe, AWS, GitHub, GitLab, Google, Anthropic, OpenAI, Slack, npm, Supabase, private keys), a long random password, or a database address with a password |
 | Branch warning | this repo, installed by `install.sh` | Warns when the live kit folder leaves `main` (git cannot block it). `kit check` and `/k-next` warn too |
 | Claude Code deny rules | `~/.claude/settings.json` (from `install.sh`) | Claude cannot read `.env`, `private/` or key files |
 | CI | each repo's `.github/workflows` | Lint, build and tests on every pull request |
@@ -203,6 +203,15 @@ Written rules get skipped sometimes. These are enforced:
 | Branch protection | GitHub → Settings → Rules | `main` only accepts pull requests with green checks (switch on after a week of using branches) |
 
 The hook works for every tool and for you. Bypass only when you mean it: `KIT_ALLOW_MAIN=1 git commit …` or `KIT_ALLOW_SECRET=1 git commit …`. A test fixture that must contain a key-shaped string gets the comment `kit:allow-secret` on that line. The hook lives in `.git/hooks`, so run `kit hooks` once per clone.
+
+**What the secret scan cannot catch.** It lowers the risk; it does not remove it.
+- Keys from services not listed above, and passwords that are short or look like words (`password: summer2024`).
+- Passwords inside a command (`PGPASSWORD=… psql`), without quotes and with a dot in them, or with `$` or brackets in them. Also any that contain the word "password", and in a database address any that equal the user name: those are nearly always examples.
+- Keys that are split, encoded, encrypted, or inside a zip or image.
+- Anything already committed before the hook was installed, commits that only merge, and commits made with `--no-verify` or on another computer without the hook.
+- Text pasted into issues, pull requests or chats.
+
+So also switch on GitHub's secret scanning and push protection where your plan has it (Settings → Advanced Security). A real key that was committed must be replaced at the provider, even after you delete it.
 
 ## 11. Changing the kit yourself
 

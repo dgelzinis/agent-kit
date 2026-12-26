@@ -24,3 +24,5 @@ jobs:
         run: sh tests/installer-smoke.sh
       - name: Test that unfinished kit changes stay out of other projects
         run: sh tests/kit-live.sh
+      - name: Test the secret scan with made-up keys
+        run: sh tests/secret-scan.sh

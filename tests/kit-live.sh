@@ -41,6 +41,10 @@ case "$out" in *WARNING*) fail "kit work must not warn" ;; esac
 copy="$HOME/GIT/agent-kit-7"
 echo "UNFINISHED" >> "$copy/AGENTS.md"
 echo "UNFINISHED" >> "$copy/skills/k-plan/SKILL.md"
+printf 'k = "sk_%s_%s"\n' live abcdefghij0123456789 > "$copy/leak.txt"
+git -C "$copy" add leak.txt
+refuses git -C "$copy" commit -qm "a made-up key in a separate copy"
+git -C "$copy" rm -q --cached leak.txt; rm "$copy/leak.txt"
 git -C "$copy" commit -qam "feat: unfinished"
 if grep -q UNFINISHED "$live_rules" "$live_skill"; then fail "unfinished work is live"; fi
 "$kit" check >/dev/null || fail "kit check warns about work in a separate copy"
@@ -107,7 +111,8 @@ grep -q EDIT "$KIT/AGENTS.md" || fail "update lost an uncommitted edit"
 git -C "$KIT" restore AGENTS.md
 
 # Commits on main that were never pushed.
-git -C "$KIT" commit -q --allow-empty -m local
+refuses git -C "$KIT" commit -q --allow-empty -m local     # the kit's own folder has the pre-commit hook too
+KIT_ALLOW_MAIN=1 git -C "$KIT" commit -q --allow-empty -m local
 says "not on GitHub" "$kit" check
 says "not updated" "$kit" update
 refuses "$kit" update
@@ -147,5 +152,13 @@ ln -sf "$TMP/linked-hook" "$hook"
 sh "$KIT/install.sh" >/dev/null
 test -L "$hook" || fail "the owner's linked hook was replaced"
 grep -q mine "$TMP/linked-hook" || fail "the script behind the owner's linked hook was overwritten"
+
+echo "my-own-lint || exit 1" >> "$KIT/.git/hooks/pre-commit"
+sh "$KIT/install.sh" >/dev/null
+grep -rq my-own-lint "$HOME/.agent-kit-backup" || fail "lines the owner added to the kit's hook were lost"
+test ! -e "$KIT/.git/hooks/pre-commit.before" || fail "a temporary hook file was left behind"
+printf '#!/bin/sh\n# mine, also calls agent-kit\n' > "$KIT/.git/hooks/pre-commit"
+sh "$KIT/install.sh" >/dev/null
+grep -q mine "$KIT/.git/hooks/pre-commit" || fail "the owner's own pre-commit hook was replaced"
 
 echo "kit live test passed"
