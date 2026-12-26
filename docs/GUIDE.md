@@ -210,19 +210,21 @@ The hook works for every tool and for you. Bypass only when you mean it: `KIT_AL
 - Try a change before merging → tell the agent, in any project: "follow `~/GIT/agent-kit-<issue>/skills/<name>/SKILL.md`". Other projects are not affected. Files that skill names by the path `~/GIT/agent-kit` still come from `main`.
 - New skill → `skills/k-<name>/SKILL.md` (work), `skills/ka-<name>/SKILL.md` (project admin) or `admin/ka-<name>/SKILL.md` (kit-only, linked just inside this repo) with `name`, `description` and a level at the top, add it to the table in `AGENTS.md` → Skills; `kit update` links it after the merge.
 - Skills are shared by every tool, so their frontmatter has only `name`, `description` and a level: no model, no tool-specific keys. Set the default model in each tool; in Claude Code, `/model opus` once.
-- Level → every skill says how hard its work is, never which model:
+- Level → every skill says how demanding its work is, never which model:
   ```
   metadata:
-    level: hard
+    level: high
   ```
 
   | Level | For | Claude Code runs it on |
   |---|---|---|
-  | `light` | quick and simple | the model for `light`, in its own context |
-  | `normal` | everything that needs the conversation or an answer midway | the session's model, in the main conversation |
-  | `hard` | mistakes are expensive | the model for `hard`, in its own context |
+  | `low` | quick and simple | the model for `low`, in its own context |
+  | `medium` | everything that needs the conversation or an answer midway | the session's model, in the main conversation |
+  | `high` | mistakes are expensive | the model for `high`, in its own context |
 
-  `claude/models.conf` says which model `light` and `hard` mean. `install.sh` builds Claude Code's own copy of those skills from it, so it also holds in auto mode when the agent starts the skill. A `light` or `hard` skill does not see the conversation; when in doubt, use `normal`. Codex and Gemini ignore the level and use their own default model. `claude/agents/reviewer.md` has the same model as `/k-review`; change both together (a test checks it). A session already on an older Opus keeps that version.
+  The level is the kit's own word. It is not Claude's effort setting, which happens to use the same words.
+
+  `claude/models.conf` says which model `low` and `high` mean. `install.sh` builds Claude Code's own copy of those skills from it, so it also holds in auto mode when the agent starts the skill. A `low` or `high` skill does not see the conversation; when in doubt, use `medium`. Codex and Gemini ignore the level and use their own default model. `claude/agents/reviewer.md` has the same model as `/k-review`; change both together (a test checks it). A session already on an older Opus keeps that version.
 - New stack pack → `stacks/<tech>.md` (under ~40 lines), then list it in the projects that use it (`Stacks:` line).
 - Size limit: at most 15 work skills (`k-`) and 5 admin skills (`ka-`). At the limit, a new skill replaces or merges with an existing one. Every skill's description is loaded into every session, so fewer is better. `kit help` shows the count; `install.sh` warns when the limit is passed.
 - Undo a change: `git log` to find it, `git revert <commit>`.

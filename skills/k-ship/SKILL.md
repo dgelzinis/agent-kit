@@ -2,7 +2,7 @@
 name: k-ship
 description: Verify the current branch and open a pull request for it. Use when the user says /k-ship or the implementation of an issue is finished.
 metadata:
-  level: normal
+  level: medium
 ---
 
 # /k-ship — verify and open a pull request

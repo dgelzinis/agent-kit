@@ -81,7 +81,7 @@ done
 
 # Every skill has a level.
 for file in "$ROOT"/skills/*/SKILL.md "$ROOT"/admin/*/SKILL.md; do
-  grep -qxE '  level: (light|normal|hard)' "$file" || { echo "$file: no level" >&2; exit 1; }
+  grep -qxE '  level: (low|medium|high)' "$file" || { echo "$file: no level" >&2; exit 1; }
 done
 
 # A mistake in a level or a model stops the installer before it changes anything.
@@ -94,13 +94,18 @@ rejects() { # rejects <text the message must contain>
   cp -R "$TMP/skills.ok/." "$ROOT/skills/"; cp "$TMP/models.ok" "$ROOT/claude/models.conf"
 }
 set_level k-plan huge; rejects "level is 'huge'"
-set_level k-code hard; rejects "must be 'normal'"
+set_level k-code high; rejects "must be 'medium'"
 grep -v '^  level:' "$TMP/skills.ok/k-plan/SKILL.md" > "$ROOT/skills/k-plan/SKILL.md"; rejects "level is 'missing'"
-echo "hard claude-opus-5-5 high" >> "$ROOT/claude/models.conf"; rejects "unknown model 'claude-opus-5-5'"
-echo "hard opus extreme" >> "$ROOT/claude/models.conf";         rejects "unknown effort 'extreme'"
+echo "high claude-opus-5-5 high" >> "$ROOT/claude/models.conf"; rejects "unknown model 'claude-opus-5-5'"
+echo "high opus extreme" >> "$ROOT/claude/models.conf";         rejects "unknown effort 'extreme'"
+echo "high opus high" >> "$ROOT/claude/models.conf";            rejects "listed twice"
+grep -v '^high' "$TMP/models.ok" > "$ROOT/claude/models.conf";  rejects "no line for 'high'"
+cp "$ROOT/admin/ka-retro/SKILL.md" "$TMP/retro.ok"
+sed 's/^  level: .*/  level: high/' "$TMP/retro.ok" > "$ROOT/admin/ka-retro/SKILL.md"; rejects "an admin skill must be 'medium'"
+cp "$TMP/retro.ok" "$ROOT/admin/ka-retro/SKILL.md"
 
-# Back to normal: Claude Code gets the shared skill again.
-set_level k-next normal
+# Back to medium: Claude Code gets the shared skill again.
+set_level k-next medium
 sh "$ROOT/install.sh" >/dev/null
 test "$(readlink "$HOME/.claude/skills/k-next")" = "$ROOT/skills/k-next"
 

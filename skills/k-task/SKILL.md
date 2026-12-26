@@ -2,7 +2,7 @@
 name: k-task
 description: Turn a rough idea, complaint or request into a clear task — what and why, checkable "done when" points, out of scope, size — and create the GitHub issue after the owner's OK. Use when the user says /k-task, describes something they want without an issue, or asks for help writing a good prompt or task.
 metadata:
-  level: normal
+  level: medium
 ---
 
 # /k-task — from a rough idea to a task nobody can misread

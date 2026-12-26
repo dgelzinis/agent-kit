@@ -83,6 +83,11 @@ if [ "$cmd" = check ] || [ "$cmd" = update ]; then
     exec sh "$kit/install.sh"
   fi
 
+  # Claude Code uses built copies of some skills. Only the installer refreshes them, a plain git pull does not.
+  if command -v node >/dev/null 2>&1 && ! node "$kit/claude/build-presets.mjs" "$kit" --check >/dev/null 2>&1; then
+    problem "Claude Code is using missing or outdated copies of some skills." "kit update"
+  fi
+
   # Could not fetch (offline, no permission): compare with what is already known instead.
   latest=origin/main; fetched=no
   # Never wait for a password or passphrase here: agents run this. Keeps the owner's own ssh command.

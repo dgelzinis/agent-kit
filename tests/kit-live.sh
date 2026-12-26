@@ -58,6 +58,28 @@ grep -q UNFINISHED "$live_rules" || fail "kit update did not make the merged rul
 grep -q UNFINISHED "$live_skill" || fail "kit update did not make the merged skill live"
 "$kit" check >/dev/null || fail "kit check warns after an update"
 
+# A plain git pull does not refresh Claude Code's built copies: check says so, update fixes it.
+echo "NEWER" >> "$copy/skills/k-review/SKILL.md"
+git -C "$copy" commit -qam "feat: newer review"
+git -C "$copy" push -q origin HEAD:main
+git -C "$KIT" pull -q --ff-only origin main
+says "outdated copies" "$kit" check
+refuses "$kit" check
+"$kit" update >/dev/null
+grep -q NEWER "$HOME/.claude/skills/k-review/SKILL.md" || fail "kit update did not refresh the built copy"
+"$kit" check >/dev/null || fail "kit check warns after the copies were refreshed"
+
+# The built copies are gone: check says so, update brings them back.
+rm -rf "$KIT/claude/generated"
+says "missing" "$kit" check
+"$kit" update >/dev/null
+"$kit" check >/dev/null || fail "kit update did not bring the built copies back"
+
+# Built copies never count as uncommitted work, not even on a version that does not know them.
+test ! -e "$KIT/claude/generated.new" || fail "a temporary folder was left behind"
+if grep -q generated "$KIT/.gitignore"; then fail "the ignore rule must live in the built folder"; fi
+test -z "$(git -C "$KIT" status --porcelain)" || fail "built copies show up in git status"
+
 # Another branch in the live folder: git warns at once, check warns, update refuses.
 says "not main" git -C "$KIT" switch -c experiment
 says "on 'experiment'" "$kit" check

@@ -2,7 +2,7 @@
 name: ka-project
 description: Set up and tune a project for the agent-kit. setup brings a repository onto the kit (project AGENTS.md, CLAUDE.md, CI, templates, hook, labels); tune creates or changes the project's Skill settings (security strictness, content voice, design rules, review must-checks, how much control). Use when the user says /ka-project, starts in a repo that is not on the kit, or wants a project to behave differently from the kit defaults.
 metadata:
-  level: normal
+  level: medium
 ---
 
 # /ka-project — set up and tune a project

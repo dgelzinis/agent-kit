@@ -2,7 +2,7 @@
 name: k-security
 description: Security review of a change or a whole app — access control, secrets, input handling, dependencies, AI and payment abuse. Use when the user says /k-security, before a release of a product-mode project, or on any change touching sign-in, permissions, payments, user data or AI calls.
 metadata:
-  level: hard
+  level: high
 ---
 
 # /k-security — find what an attacker or a mistake could exploit
@@ -12,7 +12,7 @@ metadata:
 Do not edit files. Report findings; fixes go through the normal flow.
 
 ## Scope
-- `/k-security` on a branch or PR → the diff against the project's base branch (`Base branch:` in its `AGENTS.md`, default `origin/main`), plus the code it calls.
+- `/k-security` on a branch or PR → the diff against the project's base branch (`Base branch:` in its `AGENTS.md`, default `origin/main`), plus the code it calls. Include work that is not committed yet: `git diff $(git merge-base HEAD origin/<base>)` shows committed and uncommitted changes together, and `git status --short` lists new files to read as well. Nothing to review → say so; do not report a clean result.
 - `/k-security <from>..<to>` → that diff (`git diff <from>..<to>`), plus the code it calls. `/k-release` uses this for the changes since the last tag.
 - `/k-security app` → the whole project, area by area (start with auth, data access, payments).
 Read the project's `AGENTS.md` (Rules, Architecture) and its security docs if listed, and the kit's `~/GIT/agent-kit/stacks/security.md` (OWASP Top 10 and ASVS in practical form), plus `payments-stripe.md` and `ai-llm.md` when the scope includes payments or AI calls.

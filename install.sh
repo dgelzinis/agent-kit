@@ -3,7 +3,7 @@
 #  - Links the global rules into Claude Code, Codex and Gemini CLI.
 #  - Links each skill in skills/ into ~/.agents/skills (Codex, Gemini, Copilot) and ~/.claude/skills (Claude Code),
 #    one link per skill, so skills you installed yourself stay untouched.
-#  - Builds Claude Code's copy of the light and hard skills, with the model filled in, in claude/generated/.
+#  - Builds Claude Code's copy of the low and high skills, with the model filled in, in claude/generated/.
 #  - Links the kit-only admin skills in admin/ into this repo's own .claude/skills and .agents/skills,
 #    so they show up only when you work inside the kit.
 #  - Adds secret-file deny rules to ~/.claude/settings.json (merged, never overwritten).
