@@ -19,7 +19,7 @@ Never run on the base branch. Never merge. Never bump versions (that is `/k-rele
    - Nothing outside the issue's scope, no debug code, no secrets, no stray files (logs, screenshots, scratch).
    - Each "Done when" point is met — list how.
 3. **Required extra checks.** Read the project's `## Skill settings`: if they require `/k-security` or `/k-design` (check mode) for the paths this change touches (or the change touches sign-in, permissions, payments, user data, AI calls, or UI), run that skill now and fix its "must fix" findings, or tell the user it is still to do and say so in the PR.
-   Already done for this change (e.g. by `/k-code`)? Do not repeat it: nothing it looked at has changed since → use that result; something has → check only what changed.
+   Already done for this change (e.g. by `/k-code`)? Do not repeat it: nothing it looked at has changed since → use that result; something has → commit, then check only what is new (`/k-security <last checked commit>..HEAD`). The earlier check ran on uncommitted work → run it again in full.
 4. **Docs**: update only docs this change makes wrong (the project's `AGENTS.md` names which docs matter). Do not write change logs.
 5. **Commit and push**:
    - Commits in Conventional Commit style (`feat: …`, `fix: …`).
@@ -30,4 +30,4 @@ Never run on the base branch. Never merge. Never bump versions (that is `/k-rele
    - A PR for this branch already exists (`gh pr view`) → just push and add a comment saying what changed.
    - Otherwise pipe the body to `gh pr create --base <base> --title "…" --body-file -` (no temporary files inside the repo).
 7. **Review.** If you can start a subagent with a fresh context (Claude Code: the `reviewer` agent), run `/k-review` on this pull request through it now. Fix its blockers, push, and have it look again (at most two rounds; still blocked → stop and report). If you cannot start one, tell the user to run `/k-review` in a new session.
-8. **Checkpoint 3 of 3: report and stop.** PR link, CI status (`gh pr checks`), the review verdict, and what the owner should look at before merging (which page or command, on phone and laptop). The owner merges.
+8. **Checkpoint 3 of 3: report and stop.** PR link, CI status (`gh pr checks`), the review verdict with any "Unconfirmed:" findings, and what the owner should look at before merging (which page or command, on phone and laptop). The owner merges.
