@@ -1,6 +1,8 @@
 ---
 name: k-lead
 description: Orchestrate a large task across several agents working in parallel. Splits it into sub-issues with dependencies, runs or coordinates the workers, has each pull request reviewed, tracks status and conflicts. Never writes product code and never merges. Use when the user says /k-lead, or by yourself when a plan comes out size L.
+metadata:
+  level: high
 ---
 
 # /k-lead — orchestrate parallel work

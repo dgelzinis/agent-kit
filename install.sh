@@ -3,6 +3,7 @@
 #  - Links the global rules into Claude Code, Codex and Gemini CLI.
 #  - Links each skill in skills/ into ~/.agents/skills (Codex, Gemini, Copilot) and ~/.claude/skills (Claude Code),
 #    one link per skill, so skills you installed yourself stay untouched.
+#  - Builds Claude Code's copy of the low and high skills, with the model filled in, in claude/generated/.
 #  - Links the kit-only admin skills in admin/ into this repo's own .claude/skills and .agents/skills,
 #    so they show up only when you work inside the kit.
 #  - Adds secret-file deny rules to ~/.claude/settings.json (merged, never overwritten).
@@ -45,6 +46,9 @@ link() { # link <target> <link-path>
 
 echo "agent-kit: $KIT"
 
+echo "Levels for Claude Code"
+node "$KIT/claude/build-presets.mjs" "$KIT"
+
 echo "Global rules"
 link "$KIT/AGENTS.md" "$HOME/.claude/CLAUDE.md"
 link "$KIT/AGENTS.md" "$HOME/.codex/AGENTS.md"
@@ -65,7 +69,12 @@ for dir in "$KIT"/skills/*/; do
   name=$(basename "$dir")
   if [ ! -f "$dir/SKILL.md" ]; then rmdir "$dir" 2>/dev/null || true; continue; fi
   link "$KIT/skills/$name" "$HOME/.agents/skills/$name"
-  link "$KIT/skills/$name" "$HOME/.claude/skills/$name"
+  # Claude Code gets its own copy of a low or high skill; other tools get the shared one.
+  if [ -d "$KIT/claude/generated/$name" ]; then
+    link "$KIT/claude/generated/$name" "$HOME/.claude/skills/$name"
+  else
+    link "$KIT/skills/$name" "$HOME/.claude/skills/$name"
+  fi
   echo "  $name"
 done
 

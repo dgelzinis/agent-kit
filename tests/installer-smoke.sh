@@ -55,12 +55,80 @@ sh "$ROOT/install.sh"
 test -L "$HOME/.claude/CLAUDE.md"
 test -L "$HOME/.agents/skills/k-code"
 
-# Skills are shared by Claude Code, Codex and Gemini: only name and description in their frontmatter.
+# Skills are shared by Claude Code, Codex and Gemini: only name, description and metadata (the neutral level).
 for file in "$ROOT"/skills/*/SKILL.md "$ROOT"/admin/*/SKILL.md; do
-  if awk 'NR > 1 && /^---$/ { exit } { print }' "$file" | grep -E '^[A-Za-z_-]+:' | grep -vE '^(name|description):'; then
-    echo "$file: only name and description are allowed in a shared skill" >&2
+  if awk 'NR > 1 && /^---$/ { exit } { print }' "$file" | grep -E '^[A-Za-z_-]+:' | grep -vE '^(name|description|metadata):'; then
+    echo "$file: only name, description and metadata are allowed in a shared skill" >&2
     exit 1
   fi
 done
+
+# Preset models: Claude Code gets its own copy with the keys and the full skill text; other tools get the original.
+preset() { sed -n "2,/^---\$/s/^$2: //p" "$HOME/.claude/skills/$1/SKILL.md"; }
+check_preset() { # check_preset <skill> <model> <effort>
+  test "$(preset "$1" model) $(preset "$1" effort) $(preset "$1" context) $(preset "$1" background)" = "$2 $3 fork false"
+  test "$(preset "$1" description)" = "$(sed -n 's/^description: //p' "$ROOT/skills/$1/SKILL.md" | head -1)"
+  test "$(sed '1,/^# /d' "$HOME/.claude/skills/$1/SKILL.md")" = "$(sed '1,/^# /d' "$ROOT/skills/$1/SKILL.md")"
+  test "$(readlink "$HOME/.agents/skills/$1")" = "$ROOT/skills/$1"
+}
+check_preset k-security opus high
+check_preset k-review opus high
+check_preset k-next sonnet medium
+# A high skill that is not separate stays in the conversation: effort only, and its other files come along.
+test "$(preset k-design effort)" = high
+test -z "$(preset k-design model)$(preset k-design context)"
+test "$(sed '1,/^# /d' "$HOME/.claude/skills/k-design/SKILL.md")" = "$(sed '1,/^# /d' "$ROOT/skills/k-design/SKILL.md")"
+for skill in k-plan k-lead; do
+  test "$(preset $skill effort)" = high
+  test -z "$(preset $skill model)$(preset $skill context)"
+done
+cmp "$HOME/.claude/skills/k-design/modes/check.md" "$ROOT/skills/k-design/modes/check.md"
+test "$(readlink "$HOME/.claude/skills/k-task")" = "$ROOT/skills/k-task"
+for key in model effort; do
+  test "$(sed -n "s/^$key: //p" "$ROOT/claude/agents/reviewer.md")" = "$(preset k-review $key)"
+done
+
+# Every skill has a level.
+for file in "$ROOT"/skills/*/SKILL.md "$ROOT"/admin/*/SKILL.md; do
+  grep -qxE '  level: (low|medium|mid|std|standard|high)' "$file" || { echo "$file: no level" >&2; exit 1; }
+done
+
+# A mistake in a level or a model stops the installer before it changes anything.
+cp -R "$ROOT/skills" "$TMP/skills.ok"; cp "$ROOT/claude/models.conf" "$TMP/models.ok"
+set_level() { sed "s/^  level: .*/  level: $2/" "$TMP/skills.ok/$1/SKILL.md" > "$ROOT/skills/$1/SKILL.md"; }
+rejects() { # rejects <text the message must contain>
+  if out=$(sh "$ROOT/install.sh" 2>&1); then echo "installer accepted: $1" >&2; exit 1; fi
+  case "$out" in *"$1"*) ;; *) echo "$out" >&2; exit 1 ;; esac
+  check_preset k-review opus high
+  cp -R "$TMP/skills.ok/." "$ROOT/skills/"; cp "$TMP/models.ok" "$ROOT/claude/models.conf"
+}
+set_level k-task huge; rejects "level is 'huge'"
+grep -v '^separate' "$TMP/models.ok" > "$ROOT/claude/models.conf"; rejects "'separate' line is missing"
+echo "separate k-nope" >> "$ROOT/claude/models.conf"; rejects "'k-nope' is listed as separate"
+echo "separate k-task" >> "$ROOT/claude/models.conf"; rejects "'k-task' is listed as separate"
+grep -v '^  level:' "$TMP/skills.ok/k-task/SKILL.md" > "$ROOT/skills/k-task/SKILL.md"; rejects "level is 'missing'"
+echo "high claude-opus-5-5 high" >> "$ROOT/claude/models.conf"; rejects "unknown model 'claude-opus-5-5'"
+echo "high opus extreme" >> "$ROOT/claude/models.conf";         rejects "unknown effort 'extreme'"
+echo "high opus high" >> "$ROOT/claude/models.conf";            rejects "listed twice"
+grep -v '^high' "$TMP/models.ok" > "$ROOT/claude/models.conf";  rejects "no line for 'high'"
+cp "$ROOT/admin/ka-retro/SKILL.md" "$TMP/retro.ok"
+sed 's/^  level: .*/  level: high/' "$TMP/retro.ok" > "$ROOT/admin/ka-retro/SKILL.md"; rejects "an admin skill must be 'medium'"
+cp "$TMP/retro.ok" "$ROOT/admin/ka-retro/SKILL.md"
+
+# Medium has other names: accepted in skills and admin skills, and they all give the shared skill.
+for name in mid std standard; do
+  set_level k-task $name
+  sed "s/^  level: .*/  level: $name/" "$TMP/retro.ok" > "$ROOT/admin/ka-retro/SKILL.md"
+  sh "$ROOT/install.sh" >/dev/null
+  test "$(readlink "$HOME/.claude/skills/k-task")" = "$ROOT/skills/k-task"
+done
+cp "$TMP/retro.ok" "$ROOT/admin/ka-retro/SKILL.md"
+echo "std opus high" >> "$ROOT/claude/models.conf"; rejects "only 'low' and 'high' can have a model"
+
+# Back to medium: Claude Code gets the shared skill again.
+set_level k-next medium
+sed "s/ k-next / /" "$TMP/models.ok" > "$ROOT/claude/models.conf"
+sh "$ROOT/install.sh" >/dev/null
+test "$(readlink "$HOME/.claude/skills/k-next")" = "$ROOT/skills/k-next"
 
 echo "installer smoke test passed"

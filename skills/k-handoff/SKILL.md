@@ -1,6 +1,8 @@
 ---
 name: k-handoff
 description: End a session cleanly — save where the work stands on the issue so the next session or agent can continue without re-reading everything. Use when the user says /k-handoff, is stopping for the day, or the context is getting long.
+metadata:
+  level: medium
 ---
 
 # /k-handoff — leave the work ready for the next session

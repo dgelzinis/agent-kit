@@ -1,6 +1,8 @@
 ---
 name: k-code
 description: The code expert — writes and changes code in one of four modes, each with its own strict steps. build (a new feature from an approved plan), fix (a bug; failing test first), refactor (restructure with no behaviour change), database (a safe schema or data migration). Use when the user says /k-code, after a plan is approved, or when asked to build, fix, debug, clean up, refactor, or change a table, column or migration.
+metadata:
+  level: medium
 ---
 
 # /k-code — one code expert, four modes

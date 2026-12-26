@@ -1,6 +1,8 @@
 ---
 name: k-next
 description: Start of a session. Shows where things stand (branch, uncommitted work, open PRs, ready issues) and suggests what to work on next. Use when the user says /k-next, "what's next", or starts a session without a task.
+metadata:
+  level: low
 ---
 
 # /k-next — where are we, what's next
@@ -24,7 +26,7 @@ Keep this cheap: use `git` and `gh`, do not read docs or large files.
    - Unfinished work (current branch, uncommitted files, PRs needing attention) — always first.
    - Top 3 ready issues, with a one-line reason each (priority labels first, then bugs, then oldest).
    - Anything blocked.
-5. Ask which one to take. When the user picks an issue:
+5. Ask which one to take. **Running separately from the conversation (as a subagent)?** You cannot wait for the answer: change nothing, and end the report with the question and the steps below, for the main conversation to do. When the user picks an issue:
    - Uncommitted changes or unpushed work on the current branch → stop and ask what to do with them first (commit, `/k-handoff`, or leave).
    - Inside the kit itself (`~/GIT/agent-kit`): `kit work <number>` instead of the next three commands, and continue in the copy it makes. That folder stays on `main`.
    - `git switch <base> && git pull`
