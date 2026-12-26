@@ -202,7 +202,7 @@ The hook works for every tool and for you. Bypass only when you mean it: `KIT_AL
 
 - Edit a skill or rule → save → commit and push. Done.
 - New skill → `skills/k-<name>/SKILL.md` (work), `skills/ka-<name>/SKILL.md` (project admin) or `admin/ka-<name>/SKILL.md` (kit-only, linked just inside this repo) with `name` and `description` at the top, add it to the table in `AGENTS.md` → Skills, run `sh install.sh`.
-- Skills are shared by every tool, so they name no model and use no tool-specific keys (`model`, `context`, `background`, `agent`, `effort`). Set the default model in each tool; in Claude Code, `/model opus` once. Settings for one tool go in that tool's folder: `claude/agents/reviewer.md` runs reviews on `opus`.
+- Skills are shared by every tool, so their frontmatter has only `name` and `description`: no model, no tool-specific keys. Set the default model in each tool; in Claude Code, `/model opus` once. Settings for one tool go in that tool's folder: `claude/agents/reviewer.md` runs reviews on `opus` (a session already on an older Opus keeps that version).
 - New stack pack → `stacks/<tech>.md` (under ~40 lines), then list it in the projects that use it (`Stacks:` line).
 - Size limit: at most 15 work skills (`k-`) and 5 admin skills (`ka-`). At the limit, a new skill replaces or merges with an existing one. Every skill's description is loaded into every session, so fewer is better. `kit help` shows the count; `install.sh` warns when the limit is passed.
 - Undo a change: `git log` to find it, `git revert <commit>`.

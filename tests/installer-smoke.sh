@@ -51,10 +51,10 @@ sh "$ROOT/install.sh"
 test -L "$HOME/.claude/CLAUDE.md"
 test -L "$HOME/.agents/skills/k-code"
 
-# Skills are shared by Claude Code, Codex and Gemini: no tool-specific keys in their frontmatter.
+# Skills are shared by Claude Code, Codex and Gemini: only name and description in their frontmatter.
 for file in "$ROOT"/skills/*/SKILL.md "$ROOT"/admin/*/SKILL.md; do
-  if awk 'NR > 1 && /^---$/ { exit } { print }' "$file" | grep -nE '^(model|context|background|agent|effort):'; then
-    echo "$file: tool-specific key in a shared skill" >&2
+  if awk 'NR > 1 && /^---$/ { exit } { print }' "$file" | grep -E '^[A-Za-z_-]+:' | grep -vE '^(name|description):'; then
+    echo "$file: only name and description are allowed in a shared skill" >&2
     exit 1
   fi
 done
