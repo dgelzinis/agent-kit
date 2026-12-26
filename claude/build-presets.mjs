@@ -1,4 +1,4 @@
-// Builds Claude Code's own copy of each skill whose level is high or low, with the model and effort filled in.
+// Builds Claude Code's own copy of each skill whose level is high or low, with the effort, and for separate skills the model, filled in.
 // Run by install.sh. Writes only to claude/generated/ (not committed). Usage: node build-presets.mjs <kit folder>
 // With --check it writes nothing and exits 1 when the copies are missing or out of date (used by kit check).
 import fs from 'node:fs';
@@ -18,11 +18,13 @@ function fail(message) {
 }
 
 const presetOf = new Map();
+let separate = [];
 fs.readFileSync(path.join(kit, 'claude/models.conf'), 'utf8').split('\n').forEach((line, i) => {
   const cells = line.replace(/#.*/, '').trim().split(/\s+/);
   if (cells[0] === '') return;
-  const [level, model, effort] = cells;
   const where = `claude/models.conf line ${i + 1}`;
+  if (cells[0] === 'separate') { separate = separate.concat(cells.slice(1)); return; }
+  const [level, model, effort] = cells;
   if (cells.length !== 3) fail(`${where}: expected a level, a model and an effort.`);
   if (level === 'medium' || !LEVELS.includes(level)) fail(`${where}: only 'low' and 'high' can have a model.`);
   if (!MODELS.includes(model)) fail(`${where}: unknown model '${model}'. Use one of: ${MODELS.join(', ')}.`);
@@ -44,12 +46,18 @@ for (const skill of fs.readdirSync(path.join(kit, 'skills')).sort()) {
   const level = frontmatter.match(/^metadata:\n  level: *(.*?) *$/m)?.[1];
   if (!LEVELS.includes(level)) fail(`${where}: level is '${level ?? 'missing'}'. Use one of: ${LEVELS.join(', ')}.`);
   const preset = presetOf.get(level);
-  if (!preset) continue; // medium: runs in the conversation on the session's model
-  if (fs.readdirSync(folder).some((f) => f !== 'SKILL.md' && f !== '.DS_Store')) fail(`${where}: a skill with more files than SKILL.md must be 'medium'.`);
-  // context: fork is what makes the model hold when Claude starts the skill itself.
-  const keys = `model: ${preset.model}\neffort: ${preset.effort}\ncontext: fork\nbackground: false`;
+  if (!preset) continue; // medium: nothing to fill in
+  // context: fork is what makes the model hold when Claude starts the skill itself. Without it only the effort holds.
+  const keys = separate.includes(skill)
+    ? `model: ${preset.model}\neffort: ${preset.effort}\ncontext: fork\nbackground: false`
+    : `effort: ${preset.effort}`;
+  const extras = fs.readdirSync(folder).filter((f) => f !== 'SKILL.md' && f !== '.DS_Store');
   const note = `<!-- Built by install.sh. Edit skills/${skill}/SKILL.md instead. -->`;
-  presets.push({ skill, level, preset, text: `---\n${frontmatter}\n${keys}\n---\n${note}\n${body}` });
+  presets.push({ skill, level, preset, folder, extras, text: `---\n${frontmatter}\n${keys}\n---\n${note}\n${body}` });
+}
+
+for (const skill of separate) {
+  if (!presets.some((p) => p.skill === skill)) fail(`claude/models.conf: '${skill}' is listed as separate, but there is no such skill with level low or high.`);
 }
 
 // Skills in admin/ are linked only inside the kit and never get a copy, so another level would do nothing.
@@ -61,9 +69,10 @@ for (const skill of fs.readdirSync(path.join(kit, 'admin'))) {
 if (checkOnly) {
   const built = fs.existsSync(out) ? fs.readdirSync(out).filter((f) => f !== '.gitignore').sort() : [];
   const same = built.join() === presets.map((p) => p.skill).join()
-    && presets.every(({ skill, text }) => {
+    && presets.every(({ skill, extras, text }) => {
       const file = path.join(out, skill, 'SKILL.md');
-      return fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text;
+      return fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text
+        && extras.every((f) => fs.existsSync(path.join(out, skill, f)));
     });
   process.exit(same ? 0 : 1);
 }
@@ -73,10 +82,11 @@ const next = `${out}.new`;
 fs.rmSync(next, { recursive: true, force: true });
 fs.mkdirSync(next, { recursive: true });
 fs.writeFileSync(path.join(next, '.gitignore'), '*\n'); // ignores itself, so git stays clean on any branch
-for (const { skill, text } of presets) {
+for (const { skill, folder, extras, text } of presets) {
   fs.mkdirSync(path.join(next, skill));
   fs.writeFileSync(path.join(next, skill, 'SKILL.md'), text);
+  for (const f of extras) fs.symlinkSync(path.join(folder, f), path.join(next, skill, f)); // e.g. modes/
 }
 fs.rmSync(out, { recursive: true, force: true });
 fs.renameSync(next, out);
-for (const { skill, level, preset } of presets) console.log(`  ${skill}: ${level} (${preset.model}, ${preset.effort} effort)`);
+for (const { skill, level, preset } of presets) console.log(`  ${skill}: ${level} (${separate.includes(skill) ? preset.model : "session's model"}, ${preset.effort} effort)`);

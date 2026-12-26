@@ -74,6 +74,11 @@ check_preset() { # check_preset <skill> <model> <effort>
 check_preset k-security opus high
 check_preset k-review opus high
 check_preset k-next sonnet medium
+# A high skill that is not separate stays in the conversation: effort only, and its other files come along.
+test "$(preset k-design effort)" = high
+test -z "$(preset k-design model)$(preset k-design context)"
+test "$(sed '1,/^# /d' "$HOME/.claude/skills/k-design/SKILL.md")" = "$(sed '1,/^# /d' "$ROOT/skills/k-design/SKILL.md")"
+cmp "$HOME/.claude/skills/k-design/modes/check.md" "$ROOT/skills/k-design/modes/check.md"
 test "$(readlink "$HOME/.claude/skills/k-plan")" = "$ROOT/skills/k-plan"
 for key in model effort; do
   test "$(sed -n "s/^$key: //p" "$ROOT/claude/agents/reviewer.md")" = "$(preset k-review $key)"
@@ -94,7 +99,8 @@ rejects() { # rejects <text the message must contain>
   cp -R "$TMP/skills.ok/." "$ROOT/skills/"; cp "$TMP/models.ok" "$ROOT/claude/models.conf"
 }
 set_level k-plan huge; rejects "level is 'huge'"
-set_level k-code high; rejects "must be 'medium'"
+echo "separate k-nope" >> "$ROOT/claude/models.conf"; rejects "'k-nope' is listed as separate"
+echo "separate k-plan" >> "$ROOT/claude/models.conf"; rejects "'k-plan' is listed as separate"
 grep -v '^  level:' "$TMP/skills.ok/k-plan/SKILL.md" > "$ROOT/skills/k-plan/SKILL.md"; rejects "level is 'missing'"
 echo "high claude-opus-5-5 high" >> "$ROOT/claude/models.conf"; rejects "unknown model 'claude-opus-5-5'"
 echo "high opus extreme" >> "$ROOT/claude/models.conf";         rejects "unknown effort 'extreme'"
@@ -106,6 +112,7 @@ cp "$TMP/retro.ok" "$ROOT/admin/ka-retro/SKILL.md"
 
 # Back to medium: Claude Code gets the shared skill again.
 set_level k-next medium
+sed "s/ k-next / /" "$TMP/models.ok" > "$ROOT/claude/models.conf"
 sh "$ROOT/install.sh" >/dev/null
 test "$(readlink "$HOME/.claude/skills/k-next")" = "$ROOT/skills/k-next"
 

@@ -216,15 +216,19 @@ The hook works for every tool and for you. Bypass only when you mean it: `KIT_AL
     level: high
   ```
 
-  | Level | For | Claude Code runs it on |
-  |---|---|---|
-  | `low` | quick and simple | the model for `low`, in its own context |
-  | `medium` | everything that needs the conversation or an answer midway | the session's model, in the main conversation |
-  | `high` | mistakes are expensive | the model for `high`, in its own context |
+  | Level | For |
+  |---|---|
+  | `low` | quick and simple |
+  | `medium` | everyday work, on the session's model and effort |
+  | `high` | mistakes or weak ideas are expensive |
 
   The level is the kit's own word. It is not Claude's effort setting, which happens to use the same words.
 
-  `claude/models.conf` says which model `low` and `high` mean. `install.sh` builds Claude Code's own copy of those skills from it, so it also holds in auto mode when the agent starts the skill. A `low` or `high` skill does not see the conversation; when in doubt, use `medium`. Codex and Gemini ignore the level and use their own default model. `claude/agents/reviewer.md` has the same model as `/k-review`; change both together (a test checks it). A session already on an older Opus keeps that version.
+  `claude/models.conf` says what `low` and `high` mean in Claude Code, and which of those skills run separately:
+  - **Separate** (`/k-next`, `/k-review`, `/k-security`): on the model and effort of their level. They do not see the conversation and cannot ask anything.
+  - **In the conversation** (all others, such as `/k-design`): on the session's model; the level only sets the effort, until the end of that turn.
+
+  `install.sh` builds Claude Code's own copy of the low and high skills from it, so it also holds in auto mode when the agent starts the skill. Codex and Gemini ignore the level and use their own default model. `claude/agents/reviewer.md` has the same model as `/k-review`; change both together (a test checks it). A session already on an older Opus keeps that version.
 - New stack pack → `stacks/<tech>.md` (under ~40 lines), then list it in the projects that use it (`Stacks:` line).
 - Size limit: at most 15 work skills (`k-`) and 5 admin skills (`ka-`). At the limit, a new skill replaces or merges with an existing one. Every skill's description is loaded into every session, so fewer is better. `kit help` shows the count; `install.sh` warns when the limit is passed.
 - Undo a change: `git log` to find it, `git revert <commit>`.
