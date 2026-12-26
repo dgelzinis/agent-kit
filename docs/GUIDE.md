@@ -110,7 +110,7 @@ Kit skills use two prefixes: `k-` for doing work and `ka-` for administering the
 | `/k-code` | The code expert: `build` a feature, `fix` a bug (failing test first), `refactor` (no behaviour change), `database` (safe migration) |
 | `/k-handoff` | Save where work stands before stopping |
 | `/k-security` | Security review of a change or the whole app |
-| `/k-design` | UI and UX: `design` a screen first (flow, states, mockup), `check` the built result after, `system` to create or revise the design system |
+| `/k-design` | UI and UX: `design` a screen first (flow, states, mockups: three ideas for a new screen, one for a small change), `check` the built result after, `system` to create or revise the design system |
 | `/k-content` | Text in the project's voice, with options |
 | `/k-marketing` | Visibility: marketing, SEO and GEO. `audit` what is findable, `plan` what to win, `page` for one search intent, `measure` what works |
 | `/ka-project` | `setup`: bring a repo onto the kit. `tune`: create or change its Skill settings, with questions |
@@ -154,7 +154,7 @@ Mode (product / prototype / sandbox) sets the overall strictness; Skill settings
 | Mode | Use it when you want… | What you get |
 |---|---|---|
 | `audit` | to know how findable the site or a page is today | A report, most valuable first: what blocks being found, what would win real searches, housekeeping, and what is not worth doing |
-| `plan` | a direction | Who to reach, which searches and questions to win, which pages to build in what order, where to be present beyond the site, a rhythm you can sustain, and how it will be measured |
+| `plan` | a direction | First three directions to choose from (safe, bolder, surprising). Then, for the one you pick: who to reach, which searches and questions to win, which pages to build in what order, where to be present beyond the site, a rhythm you can sustain, and how it will be measured |
 | `page` | one page that wins one search or question | A brief (title, outline, the direct answer first, proof, call to action), then the page built and checked |
 | `measure` | to know what is working | Search, AI-assistant and conversion numbers against the baseline; keep, improve or stop; the next three actions |
 
