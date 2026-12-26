@@ -226,7 +226,7 @@ The hook works for every tool and for you. Bypass only when you mean it: `KIT_AL
 
   `claude/models.conf` says what `low` and `high` mean in Claude Code, and which of those skills run separately:
   - **Separate** (`/k-next`, `/k-review`, `/k-security`): on the model and effort of their level. They do not see the conversation and cannot ask anything.
-  - **In the conversation** (all others, such as `/k-design`): on the session's model; the level only sets the effort, until the end of that turn.
+  - **In the conversation** (`/k-plan`, `/k-lead`, `/k-design`): on the session's model; the level only sets the effort, until the end of that turn.
 
   `install.sh` builds Claude Code's own copy of the low and high skills from it, so it also holds in auto mode when the agent starts the skill. Codex and Gemini ignore the level and use their own default model. `claude/agents/reviewer.md` has the same model as `/k-review`; change both together (a test checks it). A session already on an older Opus keeps that version.
 - New stack pack → `stacks/<tech>.md` (under ~40 lines), then list it in the projects that use it (`Stacks:` line).

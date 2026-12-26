@@ -78,8 +78,12 @@ check_preset k-next sonnet medium
 test "$(preset k-design effort)" = high
 test -z "$(preset k-design model)$(preset k-design context)"
 test "$(sed '1,/^# /d' "$HOME/.claude/skills/k-design/SKILL.md")" = "$(sed '1,/^# /d' "$ROOT/skills/k-design/SKILL.md")"
+for skill in k-plan k-lead; do
+  test "$(preset $skill effort)" = high
+  test -z "$(preset $skill model)$(preset $skill context)"
+done
 cmp "$HOME/.claude/skills/k-design/modes/check.md" "$ROOT/skills/k-design/modes/check.md"
-test "$(readlink "$HOME/.claude/skills/k-plan")" = "$ROOT/skills/k-plan"
+test "$(readlink "$HOME/.claude/skills/k-task")" = "$ROOT/skills/k-task"
 for key in model effort; do
   test "$(sed -n "s/^$key: //p" "$ROOT/claude/agents/reviewer.md")" = "$(preset k-review $key)"
 done
@@ -98,10 +102,10 @@ rejects() { # rejects <text the message must contain>
   check_preset k-review opus high
   cp -R "$TMP/skills.ok/." "$ROOT/skills/"; cp "$TMP/models.ok" "$ROOT/claude/models.conf"
 }
-set_level k-plan huge; rejects "level is 'huge'"
+set_level k-task huge; rejects "level is 'huge'"
 echo "separate k-nope" >> "$ROOT/claude/models.conf"; rejects "'k-nope' is listed as separate"
-echo "separate k-plan" >> "$ROOT/claude/models.conf"; rejects "'k-plan' is listed as separate"
-grep -v '^  level:' "$TMP/skills.ok/k-plan/SKILL.md" > "$ROOT/skills/k-plan/SKILL.md"; rejects "level is 'missing'"
+echo "separate k-task" >> "$ROOT/claude/models.conf"; rejects "'k-task' is listed as separate"
+grep -v '^  level:' "$TMP/skills.ok/k-task/SKILL.md" > "$ROOT/skills/k-task/SKILL.md"; rejects "level is 'missing'"
 echo "high claude-opus-5-5 high" >> "$ROOT/claude/models.conf"; rejects "unknown model 'claude-opus-5-5'"
 echo "high opus extreme" >> "$ROOT/claude/models.conf";         rejects "unknown effort 'extreme'"
 echo "high opus high" >> "$ROOT/claude/models.conf";            rejects "listed twice"
