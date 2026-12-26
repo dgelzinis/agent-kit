@@ -60,6 +60,7 @@ for (const skill of fs.readdirSync(path.join(kit, 'skills')).sort()) {
   presets.push({ skill, level, preset, folder, extras, text: `---\n${frontmatter}\n${keys}\n---\n${note}\n${body}` });
 }
 
+if (separate.length === 0) fail("claude/models.conf: the 'separate' line is missing or empty.");
 for (const skill of separate) {
   if (!presets.some((p) => p.skill === skill)) fail(`claude/models.conf: '${skill}' is listed as separate, but there is no such skill with level low or high.`);
 }
@@ -76,7 +77,7 @@ if (checkOnly) {
     && presets.every(({ skill, extras, text }) => {
       const file = path.join(out, skill, 'SKILL.md');
       return fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text
-        && extras.every((f) => fs.existsSync(path.join(out, skill, f)));
+        && fs.readdirSync(path.join(out, skill)).sort().join() === ['SKILL.md', ...extras].sort().join();
     });
   process.exit(same ? 0 : 1);
 }

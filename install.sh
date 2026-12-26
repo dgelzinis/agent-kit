@@ -46,7 +46,7 @@ link() { # link <target> <link-path>
 
 echo "agent-kit: $KIT"
 
-echo "Preset models for Claude Code"
+echo "Levels for Claude Code"
 node "$KIT/claude/build-presets.mjs" "$KIT"
 
 echo "Global rules"
@@ -69,7 +69,7 @@ for dir in "$KIT"/skills/*/; do
   name=$(basename "$dir")
   if [ ! -f "$dir/SKILL.md" ]; then rmdir "$dir" 2>/dev/null || true; continue; fi
   link "$KIT/skills/$name" "$HOME/.agents/skills/$name"
-  # Claude Code gets its own copy of a skill with a preset model; other tools get the shared one.
+  # Claude Code gets its own copy of a low or high skill; other tools get the shared one.
   if [ -d "$KIT/claude/generated/$name" ]; then
     link "$KIT/claude/generated/$name" "$HOME/.claude/skills/$name"
   else

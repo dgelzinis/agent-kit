@@ -69,6 +69,12 @@ refuses "$kit" check
 grep -q NEWER "$HOME/.claude/skills/k-review/SKILL.md" || fail "kit update did not refresh the built copy"
 "$kit" check >/dev/null || fail "kit check warns after the copies were refreshed"
 
+# A file removed from a skill leaves a dead link in the copy: check says so.
+touch "$KIT/claude/generated/k-design/old-file"
+says "outdated copies" "$kit" check
+"$kit" update >/dev/null
+test ! -e "$KIT/claude/generated/k-design/old-file" || fail "kit update kept a file the skill no longer has"
+
 # The built copies are gone: check says so, update brings them back.
 rm -rf "$KIT/claude/generated"
 says "missing" "$kit" check

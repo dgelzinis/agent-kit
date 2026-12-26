@@ -103,6 +103,7 @@ rejects() { # rejects <text the message must contain>
   cp -R "$TMP/skills.ok/." "$ROOT/skills/"; cp "$TMP/models.ok" "$ROOT/claude/models.conf"
 }
 set_level k-task huge; rejects "level is 'huge'"
+grep -v '^separate' "$TMP/models.ok" > "$ROOT/claude/models.conf"; rejects "'separate' line is missing"
 echo "separate k-nope" >> "$ROOT/claude/models.conf"; rejects "'k-nope' is listed as separate"
 echo "separate k-task" >> "$ROOT/claude/models.conf"; rejects "'k-task' is listed as separate"
 grep -v '^  level:' "$TMP/skills.ok/k-task/SKILL.md" > "$ROOT/skills/k-task/SKILL.md"; rejects "level is 'missing'"

@@ -54,7 +54,7 @@ brew install gh && gh auth login                                        # if not
 
 What `install.sh` does:
 1. Links the global rules into Claude Code, Codex and Gemini (backing up any existing file).
-2. Links every skill into `~/.agents/skills` and `~/.claude/skills`, one link per skill, so skills you installed yourself stay. Skills with a preset model get a Claude Code copy, built in `claude/generated/`.
+2. Links every skill into `~/.agents/skills` and `~/.claude/skills`, one link per skill, so skills you installed yourself stay. Low and high skills get a Claude Code copy, built in `claude/generated/`.
 3. Links the reviewer subagent for Claude Code.
 4. Backs up the existing `~/.claude/settings.json`, then merges permission rules: blocks reading `.env`, `private/` and key files; allows reading this kit. Existing settings are preserved.
 5. Installs the `kit` command to `~/.local/bin`.
@@ -226,7 +226,7 @@ The hook works for every tool and for you. Bypass only when you mean it: `KIT_AL
 
   `claude/models.conf` says what `low` and `high` mean in Claude Code, and which of those skills run separately:
   - **Separate** (`/k-next`, `/k-review`, `/k-security`): on the model and effort of their level. They do not see the conversation and cannot ask anything.
-  - **In the conversation** (`/k-plan`, `/k-lead`, `/k-design`): on the session's model; the level only sets the effort, until the end of that turn.
+  - **In the conversation** (`/k-plan`, `/k-lead`, `/k-design`): on the session's model; the level only sets the effort, until the end of that turn. It replaces the session's effort, so a session at `xhigh` or `max` goes down to `high` for that turn.
 
   `install.sh` builds Claude Code's own copy of the low and high skills from it, so it also holds in auto mode when the agent starts the skill. Codex and Gemini ignore the level and use their own default model. `claude/agents/reviewer.md` has the same model as `/k-review`; change both together (a test checks it). A session already on an older Opus keeps that version.
 - New stack pack → `stacks/<tech>.md` (under ~40 lines), then list it in the projects that use it (`Stacks:` line).
