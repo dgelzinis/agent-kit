@@ -22,7 +22,7 @@ metadata:
    **Out of scope:** what this deliberately does not do.
    **Size:** S (<1h) / M (half a day) / L (bigger).
    ```
-4. **Changes what users see?** Run `/k-design` in design mode now and present its result (who and why, flow, states, mockup) together with the plan at checkpoint 2.
+4. **Changes what users see?** Run `/k-design` in design mode now and present its result (who and why, flow, states, the ideas with their mockups and your recommendation) together with the plan at checkpoint 2.
 5. **Size L?** Do not present one big plan. Switch to `/k-lead` now and present its split as checkpoint 2 instead.
 6. **Post it**: pipe the plan to `gh issue comment <n> --body-file -` (no temporary files inside the repo) and show it to the user.
 7. **Checkpoint 2 of 3: stop and wait** for "ok" or corrections. Do not write code before approval. If the user changes the plan, post a new comment marked "Plan v2".
