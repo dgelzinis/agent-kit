@@ -84,7 +84,9 @@ if [ "$cmd" = check ] || [ "$cmd" = update ]; then
   fi
 
   # Claude Code uses built copies of some skills. Only the installer refreshes them, a plain git pull does not.
-  if command -v node >/dev/null 2>&1 && ! node "$kit/claude/build-presets.mjs" "$kit" --check >/dev/null 2>&1; then
+  if ! command -v node >/dev/null 2>&1; then
+    echo "agent-kit: Node.js not found, so Claude Code's copies of some skills were not checked."
+  elif ! node "$kit/claude/build-presets.mjs" "$kit" --check >/dev/null 2>&1; then
     problem "Claude Code is using missing or outdated copies of some skills." "kit update"
   fi
 
