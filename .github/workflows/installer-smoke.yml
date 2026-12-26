@@ -22,3 +22,5 @@ jobs:
           node-version: 22
       - name: Test installer in an isolated home directory
         run: sh tests/installer-smoke.sh
+      - name: Test that unfinished kit changes stay out of other projects
+        run: sh tests/kit-live.sh

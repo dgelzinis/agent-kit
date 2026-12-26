@@ -1,0 +1,14 @@
+#!/bin/sh
+# agent-kit post-checkout hook. install.sh copies it into the kit's own .git/hooks (never into projects).
+# Every project uses the kit folder live, so warn as soon as it leaves main. Git cannot block a switch.
+[ "$3" = 1 ] || exit 0                                   # a file checkout, not a branch switch
+top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+[ -d "$top/.git" ] || exit 0                             # a separate copy (kit work): any branch is fine
+branch=$(git symbolic-ref --short -q HEAD || echo "no branch")
+[ "$branch" = main ] && exit 0
+{
+  echo "agent-kit WARNING: this folder is live in all your projects, and it is now on '$branch', not main."
+  echo "  Go back:             git switch main"
+  echo "  To change the kit:   kit work <issue>   (makes a separate copy)"
+} >&2
+exit 0

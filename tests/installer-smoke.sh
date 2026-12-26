@@ -6,6 +6,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 export HOME="$TMP/home"
+export KIT_ALLOW_COPY=1   # HOME is temporary, so testing from a separate copy is safe
 mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.gemini"
 printf 'existing claude config\n' > "$HOME/.claude/CLAUDE.md"
 printf 'existing codex config\n' > "$HOME/.codex/AGENTS.md"

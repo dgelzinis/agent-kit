@@ -1,0 +1,93 @@
+#!/bin/sh
+# Unfinished kit changes must never reach other projects. Uses a temporary HOME and temporary repositories.
+set -eu
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+TMP=$(cd "$(mktemp -d)" && pwd -P)
+trap 'rm -rf "$TMP"' EXIT HUP INT TERM
+export HOME="$TMP/home" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
+unset KIT_ALLOW_COPY || true
+mkdir -p "$HOME/GIT" "$TMP/bin" "$TMP/seed"
+printf '#!/bin/sh\nexit 1\n' > "$TMP/bin/gh"; chmod +x "$TMP/bin/gh"   # no GitHub calls
+export PATH="$TMP/bin:$PATH"
+
+fail() { echo "FAIL: $1" >&2; exit 1; }
+says() { # says <text> <command...> — the command's output must contain the text
+  _text=$1; shift
+  _out=$("$@" 2>&1) || true
+  case "$_out" in *"$_text"*) ;; *) echo "$_out" >&2; fail "expected '$_text' from: $*" ;; esac
+}
+refuses() { if "$@" >/dev/null 2>&1; then fail "should have failed: $*"; fi; }
+
+# A pretend GitHub with the current files on main, and the kit installed from it.
+(cd "$ROOT" && git ls-files -z --cached --others --exclude-standard | xargs -0 tar cf -) | tar xf - -C "$TMP/seed"
+git -C "$TMP/seed" init -q -b main
+git -C "$TMP/seed" add -A
+git -C "$TMP/seed" commit -qm seed
+git clone -q --bare "$TMP/seed" "$TMP/origin.git"
+KIT="$HOME/GIT/agent-kit"
+git clone -q "$TMP/origin.git" "$KIT"
+sh "$KIT/install.sh" >/dev/null
+kit="$HOME/.local/bin/kit"
+live_rules="$HOME/.claude/CLAUDE.md"
+live_skill="$HOME/.agents/skills/k-plan/SKILL.md"
+
+# On main and up to date: no warning.
+"$kit" check >/dev/null || fail "kit check warns although all is well"
+
+# Work in a separate copy does not change what projects use, and causes no warning.
+out=$(cd "$KIT" && "$kit" work 7 2>&1)
+case "$out" in *WARNING*) fail "kit work must not warn" ;; esac
+copy="$HOME/GIT/agent-kit-7"
+echo "UNFINISHED" >> "$copy/AGENTS.md"
+echo "UNFINISHED" >> "$copy/skills/k-plan/SKILL.md"
+git -C "$copy" commit -qam "feat: unfinished"
+if grep -q UNFINISHED "$live_rules" "$live_skill"; then fail "unfinished work is live"; fi
+"$kit" check >/dev/null || fail "kit check warns about work in a separate copy"
+
+# The installer refuses to run from the separate copy and leaves the links alone.
+refuses sh "$copy/install.sh"
+test "$(readlink "$live_rules")" = "$KIT/AGENTS.md" || fail "links moved to the separate copy"
+
+# Merged on GitHub: check says so, and one command makes it live.
+git -C "$copy" push -q origin HEAD:main
+says "behind main" "$kit" check
+refuses "$kit" check
+"$kit" update >/dev/null
+grep -q UNFINISHED "$live_rules" || fail "kit update did not make the merged rules live"
+grep -q UNFINISHED "$live_skill" || fail "kit update did not make the merged skill live"
+"$kit" check >/dev/null || fail "kit check warns after an update"
+
+# Another branch in the live folder: git warns at once, check warns, update refuses.
+says "not main" git -C "$KIT" switch -c experiment
+says "on 'experiment'" "$kit" check
+refuses "$kit" check
+refuses "$kit" update
+test "$(git -C "$KIT" symbolic-ref --short HEAD)" = experiment || fail "update switched the branch by itself"
+out=$(git -C "$KIT" switch main 2>&1)
+case "$out" in *WARNING*) fail "switching back to main must not warn" ;; esac
+
+# Uncommitted edits in the live folder: check warns, update refuses and keeps them.
+echo "EDIT" >> "$KIT/AGENTS.md"
+says "uncommitted changes" "$kit" check
+refuses "$kit" update
+grep -q EDIT "$KIT/AGENTS.md" || fail "update lost an uncommitted edit"
+git -C "$KIT" restore AGENTS.md
+
+# Commits on main that were never pushed.
+git -C "$KIT" commit -q --allow-empty -m local
+says "not on GitHub" "$kit" check
+git -C "$KIT" reset -q --keep HEAD~1
+
+# GitHub not reachable: says so, does not claim the kit is up to date or fail.
+git -C "$KIT" remote set-url origin "$TMP/missing.git"
+says "could not reach GitHub" "$kit" check
+"$kit" check >/dev/null || fail "being offline is not a problem with the kit"
+
+# A hook of the owner's own is never replaced.
+printf '#!/bin/sh\n# mine\n' > "$KIT/.git/hooks/post-checkout"
+sh "$KIT/install.sh" >/dev/null
+grep -q mine "$KIT/.git/hooks/post-checkout" || fail "the owner's own hook was replaced"
+
+echo "kit live test passed"

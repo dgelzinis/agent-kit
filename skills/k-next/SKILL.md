@@ -11,6 +11,7 @@ Keep this cheap: use `git` and `gh`, do not read docs or large files.
 `<base>` is the project's `Base branch:` from its `AGENTS.md` (default `main`).
 
 1. **Local state**
+   - `kit check` (command missing → skip): it prints a WARNING → put that and its fix first in the report. Do not fix it yourself.
    - `git status --short` and `git branch --show-current`
    - If on a branch other than `<base>`: `git log origin/<base>..HEAD --oneline` (work in progress). If the branch name starts with an issue number, read that issue's latest `## Handoff` comment (`gh issue view <n> --comments`) and lead the report with its **Next** step.
 2. **Open pull requests**: `gh pr list --author @me --json number,title,headRefName,statusCheckRollup,reviewDecision`
