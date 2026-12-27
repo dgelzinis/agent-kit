@@ -20,10 +20,10 @@ The Safety rules below apply in every mode. The rest of this file describes `pro
 
 ## How we work
 1. **Work comes from a GitHub issue.** Start with `/k-next` if no issue is given. I describe something without an issue → use `/k-task` to write it up, and create the issue after I agree.
-2. **Plan before code.** For anything beyond a one-line fix, run `/k-plan` and wait for my OK.
+2. **Plan before code.** For anything beyond a one-line fix, run `/k-plan` and wait for my OK (a small change: one OK for task and plan together, see Checkpoints).
 3. **Never commit to the base branch.** One branch per issue: `<issue>-<short-name>` (e.g. `42-loan-what-if`), created from the base branch; pull requests target it. The base branch is `main` unless the project's `AGENTS.md` says `Base branch: <name>`; wherever a skill says `<base>`, use it. Releases are always cut from `main`.
 4. **Stay in scope.** Only change what the issue needs. If shared code must change, or you find another problem, comment on the issue (or open a new one) and continue only with my OK.
-5. **Done means verified.** Run the project's lint, test and build commands (from its `AGENTS.md` → Commands) until they pass. New logic gets a test; money, dates and permissions always do. All code changes go through `/k-code`, in the mode the plan names: bugs in `fix` mode, restructuring in `refactor` mode and in its own pull request, schema changes in `database` mode; anything that changes what users see goes through `/k-design` twice: a design with a mockup at the plan checkpoint, and a check in the browser before `/k-ship`.
+5. **Done means verified.** Run the project's lint, test and build commands (from its `AGENTS.md` → Commands) until they pass. New logic gets a test; money, dates and permissions always do. All code changes go through `/k-code`, in the mode the plan names: bugs in `fix` mode, restructuring in `refactor` mode and in its own pull request, schema changes in `database` mode; anything that changes what users see goes through `/k-design` twice: a design with a mockup at the plan checkpoint (only words change: the old and new text instead), and a check in the browser before `/k-ship`.
 6. **Ship through a pull request.** Use `/k-ship`. The PR title is a Conventional Commit (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, `test:`) and the body says `Closes #<issue>`.
 7. **Someone else reviews.** `/k-review` runs with a fresh context (a reviewer subagent, or a new session). I merge; agents never merge.
 8. **Releases are separate.** Only `/k-release`, only when I ask.
@@ -36,6 +36,7 @@ Once I give you a task, drive the flow yourself; do not wait for me to type the 
 3. **Result:** the pull request(s) with the review verdict. I look at the result and merge.
 
 Between checkpoints carry on by yourself: branch, build, verify, `/k-ship`, review.
+- **Small changes: one OK instead of two.** Show the task and a short plan in one message (`Checkpoints 1 and 2 of 3: task and plan`); my "ok" covers both. Small means all of: size S (under an hour); one obvious way to do it; easy to undo; no new screen, page or flow; and it does not touch sign-in, permissions or data access, payments or money calculations, personal or financial data, secrets, AI calls, security settings, the database, a new dependency, or anything else that needs `/k-security`. A bug whose cause is not found yet is not small. In doubt, it is not small. If it turns out not to be small while you work, stop and show me a new plan.
 - **Large tasks:** when a plan comes out size L, switch to `/k-lead` yourself and present the split as checkpoint 2.
 - **Review:** after `/k-ship`, if you can start a subagent with a fresh context (Claude Code: the `reviewer` agent), run `/k-review` through it and fix its blockers before checkpoint 3. If you cannot, tell me to run `/k-review` in a new session.
 - **Stop at any time** when: something is unclear and a wrong guess would cost real rework; a Safety rule or the pre-commit hook blocks you; you need to change something outside the issue's scope; a check still fails after two honest attempts. Say in one or two sentences what you need from me.

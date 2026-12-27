@@ -85,6 +85,7 @@ You decide at three checkpoints; the agent drives everything in between.
 1. **Start:** `/k-next` (where things stand) or `/k-task <idea>` (a new task).
 2. **Checkpoint 1, task:** you approve the written task. The agent creates the issue and a branch from the base branch.
 3. **Checkpoint 2, plan:** you approve the plan. For anything users see, it comes with a design from `/k-design`: who it is for, the flow, every state, and quick mockups: three different ideas for a new screen (safe, bolder, surprising), one for a small change. Pick one, mix them, or say "just one" or "more ideas". A plan of size L becomes a split from `/k-lead`, with the question whether to run the workers automatically.
+   **Small changes need one "ok":** the task and a short plan come in one message. Small means under an hour, easy to undo, one obvious way, no new screen, and nothing near sign-in, permissions, data access, money, personal data, secrets, AI calls, security settings, the database or new dependencies. In doubt, it is not small. If it turns out bigger or riskier, the agent stops and asks again. Prefer two? Set `### Flow` → `Small changes: two` with `/ka-project tune`.
 4. The agent builds, verifies, runs the extra checks the project's Skill settings require (`/k-security`, `/k-design`), opens the pull request (`/k-ship`), and has it reviewed by a fresh reviewer subagent where the tool allows (otherwise it asks you to run `/k-review` in a new session). It fixes blockers.
 5. **Checkpoint 3, result:** you get the pull request, checks and verdict; you look and merge.
 

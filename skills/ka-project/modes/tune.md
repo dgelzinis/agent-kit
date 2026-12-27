@@ -16,7 +16,7 @@ Kit skills are the same everywhere. Each project tunes them in its `AGENTS.md` u
    3. **Design** — where are the design rules, which screen widths matter, how to open the app with demo data?
    4. **Review** — anything the reviewer must always check in this project (core calculations, a shared component, accessibility level)?
    5. **Marketing** — who the product is for, which markets and languages, the positioning in one sentence, an existing SEO or marketing strategy document to point to, which channels are in use, and whether the agent can see search console or analytics data.
-   6. **Control** — the default is three checkpoints (task, plan, result) with the agent carrying on in between. Prefer to confirm every step? Should large tasks run their workers automatically, or do you drive them?
+   6. **Control** — the default is three checkpoints (task, plan, result) with the agent carrying on in between; a small, low-risk change gets one OK for task and plan together. Prefer two OKs for small changes too, or to confirm every step? Should large tasks run their workers automatically, or do you drive them?
    7. **Anything else** — e.g. `/k-code database` (where migrations are applied), `/k-release` (extra steps), `/k-plan` (always include X).
 3. **Draft** the `## Skill settings` section. Pointers to existing docs beat new text. If a voice or security doc is needed and missing, offer to create a short one (`docs/brand/voice.md`, `docs/security/threat-model.md`) — under ~40 lines.
 4. **Show** the draft (or the diff against the current section) and wait for OK.
@@ -29,7 +29,7 @@ Kit skills are the same everywhere. Each project tunes them in its `AGENTS.md` u
 <!-- Tunes kit skills for this project. Adds or tightens; never loosens Safety. Edit with /ka-project tune. -->
 
 ### Flow
-Control: checkpoints (default) | step by step. Large tasks: ask (default) | automatic | manual.
+Control: checkpoints (default) | step by step. Small changes: one OK (default) | two. Large tasks: ask (default) | automatic | manual.
 
 ### /k-security
 Level: strict. Run on every PR touching <paths>, not only before releases.

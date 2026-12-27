@@ -28,6 +28,7 @@ State the mode in one line (`Mode: refactor — no behaviour change`). Then read
 - **Read the knowledge packs for what you touch** (`~/GIT/agent-kit/stacks/`; the table in its `README.md` says which): always `code.md`; the project's technology packs for the areas involved; and the problem packs that apply (`testing`, `security`, `api`, `payments-stripe`, `ai-llm`). They name the industry standard and its source; check the current official docs for version-specific details.
 - Search past lessons for the area (`gh issue list --label lesson --state all --search "<area>"`).
 - Work on the issue's branch, never on the base branch. Stay inside the issue's scope.
+- **Approved as a small change** (one OK for task and plan), and it now touches anything the global rules never count as small, or outgrows its plan → stop, post "Plan v2" on the issue and wait for a new OK.
 - **Call the other experts; do not do their job yourself.** This holds in every mode, refactor included:
   - touches sign-in, permissions or data access, payments, personal or financial data, secrets, or AI calls → `/k-security` on the change before shipping; its "must fix" findings are fixed first;
   - changes, or could change, what users see → `/k-design` (design before building; check in the browser after);
