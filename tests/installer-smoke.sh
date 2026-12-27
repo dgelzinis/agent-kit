@@ -46,6 +46,21 @@ if (!s.permissions.deny.includes('Read(./secrets/**)')) throw new Error('existin
 if (!s.permissions.deny.includes('Read(./.env)')) throw new Error('kit deny rules were not added');
 NODE
 
+# .env.example may be read, real .env files may not. In Claude Code an exception only undoes rules before it,
+# so it comes right after the .env rules, and every other rule (the owner's too) comes later and still holds.
+check_env_rules() { # check_env_rules <what was installed>
+  node - "$HOME/.claude/settings.json" "$1" <<'NODE'
+const [file, when] = process.argv.slice(2);
+const deny = JSON.parse(require('fs').readFileSync(file, 'utf8')).permissions.deny;
+const expected = [
+  'Read(./.env)', 'Read(./.env.*)', 'Read(./**/.env)', 'Read(./**/.env.*)', 'Read(!.env.example)',
+  'Read(./secrets/**)', 'Read(./private/**)', 'Read(./**/*.pem)', 'Read(./**/*.key)',
+];
+if (deny.join('\n') !== expected.join('\n')) throw new Error(`${when}: wrong deny rules:\n${deny.join('\n')}`);
+NODE
+}
+check_env_rules "first install"
+
 # Skills and helper should be available; repeated installation must be safe.
 test -L "$HOME/.agents/skills/k-code"
 test -L "$HOME/.claude/skills/k-code"
@@ -54,6 +69,30 @@ test -x "$HOME/.local/bin/kit"
 sh "$ROOT/install.sh"
 test -L "$HOME/.claude/CLAUDE.md"
 test -L "$HOME/.agents/skills/k-code"
+check_env_rules "second install"
+
+# A computer that already has the rules from before the exception existed.
+node - "$HOME/.claude/settings.json" <<'NODE'
+const fs = require('fs');
+const s = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+s.permissions.deny = ['Read(./secrets/**)', 'Read(./.env)', 'Read(./.env.*)', 'Read(./**/.env)', 'Read(./**/.env.*)',
+  'Read(./private/**)', 'Read(./**/*.pem)', 'Read(./**/*.key)'];
+fs.writeFileSync(process.argv[2], JSON.stringify(s));
+NODE
+sh "$ROOT/install.sh" >/dev/null
+check_env_rules "update of an older install"
+
+# An exception the owner wrote now comes after the .env rules, so it starts to count: the installer says so, once.
+cp "$HOME/.claude/settings.json" "$TMP/settings.ok"
+node - "$HOME/.claude/settings.json" <<'NODE'
+const fs = require('fs');
+const s = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+s.permissions.deny = ['Read(.env*)', 'Read(!.env.test)', 'Read(./.env)', 'Read(./.env.*)'];
+fs.writeFileSync(process.argv[2], JSON.stringify(s));
+NODE
+sh "$ROOT/install.sh" | grep -q 'NOTE: your own exception Read(!.env.test)' || { echo "no note about the owner's exception" >&2; exit 1; }
+if sh "$ROOT/install.sh" | grep -q 'NOTE: your own exception'; then echo "the note is repeated" >&2; exit 1; fi
+cp "$TMP/settings.ok" "$HOME/.claude/settings.json"
 
 # Skills are shared by Claude Code, Codex and Gemini: only name, description and metadata (the neutral level).
 for file in "$ROOT"/skills/*/SKILL.md "$ROOT"/admin/*/SKILL.md; do

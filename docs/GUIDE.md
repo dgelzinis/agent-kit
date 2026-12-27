@@ -56,7 +56,7 @@ What `install.sh` does:
 1. Links the global rules into Claude Code, Codex and Gemini (backing up any existing file).
 2. Links every skill into `~/.agents/skills` and `~/.claude/skills`, one link per skill, so skills you installed yourself stay. Low and high skills get a Claude Code copy, built in `claude/generated/`.
 3. Links the reviewer subagent for Claude Code.
-4. Backs up the existing `~/.claude/settings.json`, then merges permission rules: blocks reading `.env`, `private/` and key files; allows reading this kit. Existing settings are preserved.
+4. Backs up the existing `~/.claude/settings.json`, then merges permission rules: blocks reading `.env` files (except `.env.example`), `private/` and key files; allows reading this kit. Existing settings are preserved.
 5. Installs the `kit` command to `~/.local/bin`.
 6. Adds two git hooks to this repo only: a warning when this folder leaves `main`, and the pre-commit check from section 10. A hook of your own is left alone.
 
@@ -198,7 +198,7 @@ Written rules get skipped sometimes. These are enforced:
 |---|---|---|
 | Pre-commit hook | each repo, installed with `kit hooks` (this repo: by `install.sh`) | Blocks commits on `main` (product and prototype mode) and commits that add secret files (`.env`, `prod.env`, `.envrc`, `*.pem`, `*.key`, `credentials.json`, anything under `private/`) or lines that look like a real key (Stripe, AWS, GitHub, GitLab, Google, Anthropic, OpenAI, Slack, npm, Supabase, private keys), a long random password, or a database address with a password |
 | Branch warning | this repo, installed by `install.sh` | Warns when the live kit folder leaves `main` (git cannot block it). `kit check` and `/k-next` warn too |
-| Claude Code deny rules | `~/.claude/settings.json` (from `install.sh`) | Claude cannot read `.env`, `private/` or key files |
+| Claude Code deny rules | `~/.claude/settings.json` (from `install.sh`) | Claude cannot read `.env` files (except `.env.example`), `private/` or key files |
 | CI | each repo's `.github/workflows` | Lint, build and tests on every pull request |
 | Dependabot | each product repo's `.github/dependabot.yml` + GitHub setting | Pull requests for security updates |
 | Branch protection | GitHub → Settings → Rules | `main` only accepts pull requests with green checks (switch on after a week of using branches) |
