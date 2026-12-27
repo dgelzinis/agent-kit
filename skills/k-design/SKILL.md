@@ -18,7 +18,7 @@ metadata:
 | the branch already changes UI files, or the owner says "check", "review" or names a live page | **check** | `modes/check.md` |
 | the look or the rules for the whole product: create a design system, or change colours, type, spacing or a shared component everywhere | **system** | `modes/system.md` |
 
-- `/k-design options …`, `/k-design check …` and `/k-design system …` force a mode. Unsure → ask one question.
+- `/k-design design …`, `/k-design check …` and `/k-design system …` force a mode. Unsure → ask one question.
 - Read **only** the chosen mode's file, in this skill's folder (`~/GIT/agent-kit/skills/k-design/modes/<mode>.md`), and follow it.
 
 ## In every mode
