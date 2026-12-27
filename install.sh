@@ -113,18 +113,21 @@ if (fs.existsSync(file)) {
   try { s = JSON.parse(fs.readFileSync(file, 'utf8')); }
   catch { console.error('  could not parse settings.json; left unchanged'); process.exit(0); }
 }
-const deny = [
+// Order matters: an exception (!) undoes only the rules before it. So the .env rules and their exception come first,
+// and every other rule, the owner's own included, comes after and still holds.
+const envRules = [
   'Read(./.env)', 'Read(./.env.*)', 'Read(./**/.env)', 'Read(./**/.env.*)',
-  'Read(./private/**)', 'Read(./**/*.pem)', 'Read(./**/*.key)',
+  'Read(!.env.example)',
 ];
+const deny = ['Read(./private/**)', 'Read(./**/*.pem)', 'Read(./**/*.key)'];
 s.permissions = s.permissions || {};
 const before = new Set(s.permissions.deny || []);
-s.permissions.deny = [...before, ...deny.filter(d => !before.has(d))];
+s.permissions.deny = [...new Set([...envRules, ...before, ...deny])];
 const allow = new Set(s.permissions.allow || []);
 if (!allow.has(kitRead)) s.permissions.allow = [...allow, kitRead];
 fs.mkdirSync(require('path').dirname(file), { recursive: true });
 fs.writeFileSync(file, JSON.stringify(s, null, 2) + '\n');
-console.log(`  ${s.permissions.deny.length - before.size} deny rules added`);
+console.log(`  ${s.permissions.deny.length - before.size} secret-file rules added`);
 EOF
 
 echo "kit helper"
