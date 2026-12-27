@@ -24,5 +24,5 @@ The issue is the memory. Write there, not in a markdown ledger.
    **Watch out:** traps found (file:line), flaky checks, things that looked wrong but are intended.
    ```
 3. **Labels:** keep `in-progress` if work continues; remove it if the issue is free for someone else.
-4. If the session found a lasting lesson (not specific to this issue), add the label `lesson` to the issue and propose where it belongs: a test, a lint rule, a stack pack, or one line in the project's `AGENTS.md` → Rules. If a kit rule or skill got in the way, open a `friction` issue in agent-kit.
+4. If the session found a lasting lesson (not specific to this issue), add the label `lesson` to the issue and propose where it belongs: a test, a lint rule, a stack pack, or one line in the project's `AGENTS.md` → Rules. If a kit rule or skill got in the way, report it with `kit friction` (no project names, code or customer details: the repo may be public).
 5. Tell the user the next session should start with `/k-next`, which will pick up this handoff.

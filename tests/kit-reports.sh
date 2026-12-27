@@ -27,7 +27,7 @@ export PATH="$TMP/bin:$PATH" GH_LOG="$TMP/gh.log"
 cd "$TMP/project"
 
 # --- kit friction ---
-for url in https://github.com/someone/their-kit.git https://github.com/someone/their-kit \
+for url in https://github.com/someone/their-kit.git https://github.com/someone/their-kit https://github.com/someone/their-kit/ \
   git@github.com:someone/their-kit.git ssh://git@github.com/someone/their-kit.git https://user:made-up@github.com/someone/their-kit.git; do
   git -C "$TMP/kit" remote set-url origin "$url"
   : > "$GH_LOG"
@@ -48,9 +48,9 @@ refuses "usage: kit friction" friction
 refuses "usage: kit friction" friction "only a title"
 refuses "usage: kit friction" friction "title" ""
 git -C "$TMP/kit" remote set-url origin https://user:made-up@gitlab.com/someone/their-kit.git
-refuses "no GitHub address" friction "title" "text"
+refuses "no github.com address" friction "title" "text"
 git -C "$TMP/kit" remote remove origin
-refuses "no GitHub address" friction "title" "text"
+refuses "no github.com address" friction "title" "text"
 [ ! -s "$GH_LOG" ] || fail "gh was called without a usable report"
 git -C "$TMP/kit" remote add origin https://github.com/someone/their-kit.git
 export GH_FAILS=1; refuses "GitHub did not accept" friction "title" "text"; unset GH_FAILS
