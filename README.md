@@ -88,6 +88,8 @@ The default workflow is built around three human approval points:
 2. **Plan** — review the approach before implementation begins.
 3. **Result** — inspect the pull request, verification and independent review before merging.
 
+For a small, low-risk change the task and the plan come in one message, and one OK covers both.
+
 Between those checkpoints, the agent can carry out the agreed work: create a branch, implement, test, run checks and prepare a pull request. Agents do not merge or release without an explicit request.
 
 Start a session with:
