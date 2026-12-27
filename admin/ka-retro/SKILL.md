@@ -16,12 +16,12 @@ Run from `~/GIT/agent-kit`. Output is a pull request to this repo that the owner
 - Skills stay short (a `SKILL.md` well under ~80 lines; stack packs under ~40). Prefer replacing text over adding it.
 
 ## 1. Measure
-- `kit stats --all --days 30` (and the previous period with `--days 60` for comparison). Note per project: merged PRs, median hours to merge, median PR size, review blockers per PR, CI failure rate, bugs/regressions opened, lessons, security findings.
+- `kit stats --all --days 30` (and the 30 days before that, for comparison: `kit stats --all --days 30 --previous`). Note per project: merged PRs, median hours to merge, median PR size, review blockers per PR, CI failure rate, bugs/regressions opened, lessons, security findings.
 - Token and cost totals if the owner provides them (Claude Code / Codex usage reports).
 - Read last retro's summary (latest closed issue labelled `retro` in this repo) for the targets it set.
 
 ## 2. Collect what went wrong
-- Friction: `gh issue list -R <owner>/agent-kit --label friction --state open --limit 200 --json number,title,body`.
+- Friction: `gh issue list -R "$(git remote get-url origin)" --label friction --state open --limit 200 --json number,title,body`.
 - Lessons: in each active project (the repos `kit stats --all` listed: folders under `~/GIT` whose `AGENTS.md` says `Mode: product` or `prototype`), `gh issue list --label lesson --state all --limit 200 --search "updated:>=<30 days ago>" --json number,title,body,comments`.
 - Review findings: blocker comments from the reviewer (`Verdict: BLOCKED`) — what kinds of problems recur?
 

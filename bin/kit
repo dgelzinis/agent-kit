@@ -7,7 +7,8 @@
 #   kit hooks          install the agent-kit pre-commit hook in this repo (no commits on main, secret scan)
 #   kit check          is the installed kit on main and up to date? (exit 1 when not)
 #   kit update         make the merged version of the kit live in all projects
-#   kit stats [--all] [--days N]   workflow numbers from GitHub (see kit-stats.mjs)
+#   kit stats [--all] [--days N] [--previous]   workflow numbers from GitHub (see kit-stats.mjs)
+#   kit friction "<title>" "<what happened>"   report a problem with the kit as an issue in the kit's own repo
 set -e
 
 cmd=$1; issue=$2
@@ -40,7 +41,7 @@ if [ "$cmd" = help ] || [ -z "$cmd" ]; then
   a=$(ls "$kit"/skills/ka-*/SKILL.md "$kit"/admin/*/SKILL.md 2>/dev/null | wc -l | tr -d ' ')
   echo "Count:       $w of 15 work skills, $a of 5 admin skills"
   echo "Daily flow:  /k-next or /k-task <idea>  ->  you OK the task  ->  you OK the plan  ->  agent builds, ships, reviews  ->  you look and merge"
-  echo "Terminal:    kit help | kit work <issue> | kit done <issue> | kit list | kit hooks | kit check | kit update | kit stats [--all]"
+  echo "Terminal:    kit help | kit work <issue> | kit done <issue> | kit list | kit hooks | kit check | kit update | kit stats [--all] | kit friction"
   echo "Full guide:  $kit/README.md and $kit/docs/GUIDE.md"
   exit 0
 fi
@@ -48,6 +49,21 @@ if [ "$cmd" = stats ]; then
   self=$(readlink "$0" 2>/dev/null || echo "$0")
   shift
   exec node "$(dirname "$self")/kit-stats.mjs" "$@"
+fi
+if [ "$cmd" = friction ]; then
+  if [ $# -ne 3 ] || [ -z "$2" ] || [ -z "$3" ]; then
+    echo "usage: kit friction \"<skill or rule>: <problem>\" \"<what happened, what would have helped>\"" >&2
+    exit 1
+  fi
+  self=$(readlink "$0" 2>/dev/null || echo "$0")
+  kit=$(cd "$(dirname "$self")/.." && pwd)
+  # The repo this kit was cloned from, so a fork gets its own reports. The address itself is never printed: it can hold a token.
+  repo=$(git -C "$kit" remote get-url origin 2>/dev/null |
+    sed -nE 's#^(https://([^/@]*@)?|ssh://git@|git@)github\.com[:/]([^/]+/[^/]+)/?$#\3#p' | sed 's/\.git$//')
+  [ -n "$repo" ] || { echo "kit: not reported. The kit in $kit has no github.com address that can be read (git remote origin)." >&2; exit 1; }
+  printf '%s\n' "$3" | gh issue create -R "$repo" --label friction --title "$2" --body-file - ||
+    { echo "kit: not reported. GitHub did not accept the issue for $repo (see above)." >&2; exit 1; }
+  exit 0
 fi
 if [ "$cmd" = check ] || [ "$cmd" = update ]; then
   self=$(readlink "$0" 2>/dev/null || echo "$0")
@@ -164,7 +180,7 @@ case "$cmd" in
     echo "It blocks commits on main (product/prototype mode) and commits that contain secrets."
     ;;
   *)
-    echo "usage: kit work <issue> | kit done <issue> | kit list | kit hooks | kit check | kit update | kit stats [--all] [--days N]"
+    echo "usage: kit work <issue> | kit done <issue> | kit list | kit hooks | kit check | kit update | kit stats [--all] [--days N] [--previous] | kit friction \"<title>\" \"<what happened>\""
     exit 1
     ;;
 esac
