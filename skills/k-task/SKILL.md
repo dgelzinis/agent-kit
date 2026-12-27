@@ -24,7 +24,7 @@ You write the task; building happens in the skills that follow. This is checkpoi
 5. **Check the size.** S (under an hour), M (half a day), L (bigger). L → propose a split into smaller tasks that each deliver something visible, and say which comes first.
 6. **Name the kind and the next skill:** feature → `/k-plan`, then `/k-code build`; bug → `/k-code fix`; cleanup → `/k-code refactor`; wording → `/k-content`; schema → `/k-code database`. Suggest labels (`bug`, `security`).
 7. **Small change? Add the plan now.** If it is small by the global rules (Checkpoints → "Small changes"), and the owner did not ask for "step by step" (also `Control: step by step` in the project's Skill settings) or only for the task to be written down:
-   - Read the code involved and write the short plan from `/k-plan` step 3 under the task. A change to what users see also gets its one mockup from `/k-design`.
+   - Read the code involved and write the short plan from `/k-plan` step 3 under the task. A change to how a screen looks also gets its one mockup from `/k-design`; only words change → show the old and new text instead.
    - Reading the code shows it is not small → show only the task and say why.
    - Start the message with `Checkpoints 1 and 2 of 3: task and plan` and say that one "ok" starts the build.
    - After the OK: create the issue as in step 8, post the plan on it as a comment (`gh issue comment <n> --body-file -`), and go on from `/k-plan` step 8. Do not ask again.
