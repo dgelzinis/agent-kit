@@ -23,12 +23,13 @@ You write the task; building happens in the skills that follow. This is checkpoi
    - Describe the outcome, not the implementation, unless the owner asked for a specific approach.
 5. **Check the size.** S (under an hour), M (half a day), L (bigger). L → propose a split into smaller tasks that each deliver something visible, and say which comes first.
 6. **Name the kind and the next skill:** feature → `/k-plan`, then `/k-code build`; bug → `/k-code fix`; cleanup → `/k-code refactor`; wording → `/k-content`; schema → `/k-code database`. Suggest labels (`bug`, `security`).
-7. **Small change? Add the plan now.** If it is small by the global rules (Checkpoints → "Small changes"), and the owner did not ask for "step by step" (also `Control: step by step` in the project's Skill settings) or only for the task to be written down:
-   - Read the code involved and write the short plan from `/k-plan` step 3 under the task. A change to how a screen looks also gets its one mockup from `/k-design`; only words change → show the old and new text instead.
+7. **Small change? Add the plan now.** If it is small by the global rules (Checkpoints → "Small changes"), the owner did not ask for "step by step" or only for the task to be written down, and the project's Skill settings do not say `Control: step by step` or `Small changes: two`:
+   - A bug: find the cause first (read and run things, change nothing). Not found → it is not small.
+   - Read the code involved and write the short plan from `/k-plan` step 3 under the task. A change to how a screen looks also gets its one mockup from `/k-design`; only words change → no mockup: show the old and new text. The owner gave the new words → use them; otherwise write them by `/k-content` now, so the OK covers the choice. The plan's mode is `build`.
    - Reading the code shows it is not small → show only the task and say why.
-   - Start the message with `Checkpoints 1 and 2 of 3: task and plan` and say that one "ok" starts the build.
-   - After the OK: create the issue as in step 8, post the plan on it as a comment (`gh issue comment <n> --body-file -`), and go on from `/k-plan` step 8. Do not ask again.
-8. **Show the draft and wait.** Apply corrections. After the OK: pipe the body to `gh issue create --title "…" --body-file -` (plus labels), and give the issue number. Then continue with the next skill from step 6 without waiting to be asked (for a feature: branch, then `/k-plan`). Stop here instead if the owner only wanted the task written down ("just the task", building a backlog, several tasks in a row).
+   - Start the message with `Checkpoints 1 and 2 of 3: task and plan` and say that one "ok" starts the build. Then stop and wait.
+   - After the OK: create the issue (commands in step 8), post the plan on it as a comment (`gh issue comment <n> --body-file -`), and go on from `/k-plan` step 8. Do not ask again.
+8. **Not small: show the draft and wait.** Apply corrections. After the OK: pipe the body to `gh issue create --title "…" --body-file -` (plus labels), and give the issue number. Then continue with the next skill from step 6 without waiting to be asked (for a feature: branch, then `/k-plan`). Stop here instead if the owner only wanted the task written down ("just the task", building a backlog, several tasks in a row).
 
 ## /k-task quick <request>
 No issue. Rewrite a one-off request for the current session as a clear instruction: goal, the facts that matter, what "done" looks like, what not to touch. Show it, and on OK carry it out. Use it for small things that do not deserve an issue; in `product` mode anything that changes behaviour still gets an issue.
