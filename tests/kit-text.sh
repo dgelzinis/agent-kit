@@ -40,6 +40,11 @@ wrong AGENTS.md 'Read ~/GIT/agent-kit/stacks/Code.md first.' "there is no stacks
 wrong skills/k-code/SKILL.md 'See `modes/polish.md`.' "there is no skills/k-code/modes/polish.md"
 wrong skills/k-security/SKILL.md 'Also read `rust.md`.' "there is no stacks/rust.md"
 wrong README.md 'See [the guide](docs/MANUAL.md#start).' "there is no docs/MANUAL.md"
+wrong AGENTS.md 'Bugs go in `repair` mode.' "no skill has a mode repair"
+wrong docs/GUIDE.md '| `/k-code` | `build` a feature, `repair` a bug |' "/k-code has no mode repair"
+wrong stacks/README.md 'Problem packs (`code`, `ui`) are chosen by the change.' "there is no pack ui"
+wrong AGENTS.md 'The project lists `Stacks: react-vite, rust`.' "there is no pack rust"
+wrong CONTRIBUTING.md 'Run `node tests/old-name.mjs`.' "there is no tests/old-name.mjs"
 # …also in a code block
 printf '\n```\nkit upgrade\n```\n' >> "$KIT/docs/GUIDE.md"; reports "there is no command kit upgrade"
 printf '\n```\n/k-design polish the page\n```\n' >> "$KIT/docs/GUIDE.md"; reports "/k-design has no mode polish"
@@ -48,6 +53,14 @@ printf '\n```\n/k-design polish the page\n```\n' >> "$KIT/docs/GUIDE.md"; report
 rm "$KIT/skills/k-design/modes/system.md"
 out=$(check) && fail "accepted a deleted mode"
 case "$out" in *"skills/k-design/SKILL.md:"*"there is no skills/k-design/modes/system.md"*) restore ;; *) fail "deleted mode: $out" ;; esac
+
+# The same in AGENTS.md, which every project loads: names on their own, without a path
+mv "$KIT/skills/k-code/modes/fix.md" "$KIT/skills/k-code/modes/repair.md"; mv "$KIT/stacks/ux.md" "$KIT/stacks/ui.md"
+out=$(check) && fail "accepted a renamed mode and pack"
+for want in "no skill has a mode fix" "/k-code has no mode fix" "there is no pack ux"; do
+  printf '%s\n' "$out" | grep -q "^AGENTS.md:[0-9]*: $want\$" || fail "after a rename, expected AGENTS.md: $want, got: $out"
+done
+restore
 
 # Missing from a table
 sed '/^| `\/k-handoff` |/d' "$ROOT/AGENTS.md" > "$KIT/AGENTS.md"; reports "the skill tables do not list /k-handoff"
@@ -59,7 +72,8 @@ lines 80 >> "$KIT/skills/k-plan/SKILL.md"; reports "skills/k-plan/SKILL.md:81: t
 lines 45 > "$KIT/stacks/code.md"; check >/dev/null || fail "45 lines is allowed in a pack"
 lines 46 > "$KIT/stacks/code.md"; reports "stacks/code.md:46: too long: 46 lines, at most 45"
 
-# No false alarms: ordinary words, placeholders, a project's own files, other tools
+# No false alarms: ordinary words, placeholders, a project's own files and modes, other tools
+fine 'In `product` mode, read the packs. Problem packs depend on the change. Add a pack in `main`.'
 fine 'Use `/k-plan` or `/k-code`, then kit things and /k-design with options.'
 fine 'Edit `skills/<name>/SKILL.md`, ~/GIT/agent-kit/skills/<name>/SKILL.md or `stacks/<tech>.md`.'
 fine 'The voice is in `docs/brand/voice.md`; history in `docs/history/`; links in ~/.claude/skills/ and .agents/skills/.'
