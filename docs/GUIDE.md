@@ -121,7 +121,8 @@ Kit skills use two prefixes: `k-` for doing work and `ka-` for administering the
 | `kit hooks` | Install the pre-commit hook in the current repo |
 | `kit check` | Is the installed kit on `main` and up to date? Says how to fix it if not |
 | `kit update` | Make the merged version of the kit live in all projects |
-| `kit stats [--all] [--days N]` | Workflow numbers from GitHub |
+| `kit stats [--all] [--days N] [--previous]` | Workflow numbers from GitHub; `--previous` shows the period before, for comparison |
+| `kit friction "<title>" "<what happened>"` | Report a problem with the kit as an issue in the repo your kit was cloned from |
 
 **Skills with modes.** `/k-code`, `/k-design` and `/ka-project` are one skill each with several modes. The `SKILL.md` is a short front door that picks the mode (or takes it from you: `/k-code refactor`) and then follows that mode's own steps from `modes/<mode>.md` in the same folder, so each mode keeps its strict rules. One name to remember, no blurred procedures.
 
@@ -186,7 +187,7 @@ Mode (product / prototype / sandbox) sets the overall strictness; Skill settings
 
 - **Lessons:** when a bug teaches something general, the agent writes symptom → cause → fix → prevention on the issue and labels it `lesson`. Agents search past lessons before working in an area (`gh issue list --label lesson --state all --search "<area>"`).
 - **Where a lesson ends up:** project code → a test or lint rule (else one line in the project's Rules); a technology → its stack pack; how agents work → this kit. Prefer enforcing over writing down.
-- **Friction:** when a kit rule or skill gets in the way, or you correct an agent on how to work, the agent opens an issue in this repo labelled `friction`.
+- **Friction:** when a kit rule or skill gets in the way, or you correct an agent on how to work, the agent reports it with `kit friction`, which opens an issue in this repo labelled `friction`. The repo may be public, so reports hold no project names, code or customer details.
 - **Measure:** `kit stats --all` shows merged PRs, hours to merge, PR size, review blockers, CI failures, bugs, lessons and security findings per project.
 - **Improve:** once a month, start an agent in this folder and run `/ka-retro`. It measures, reads lessons and friction, checks whether last month's changes helped, and opens a PR with at most 3 changes plus a `retro` issue with next month's targets. You approve. It never loosens the safety rules.
 

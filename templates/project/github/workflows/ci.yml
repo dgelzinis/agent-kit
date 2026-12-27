@@ -1,4 +1,4 @@
-# Template CI for Node projects. /setup-project adapts the commands to the repo.
+# Template CI for Node projects. /ka-project setup adapts the commands to the repo.
 # Make "checks" a required status check once main is protected.
 name: CI
 on:

@@ -26,3 +26,5 @@ jobs:
         run: sh tests/kit-live.sh
       - name: Test the secret scan with made-up keys
         run: sh tests/secret-scan.sh
+      - name: Test friction reports and the periods of kit stats
+        run: sh tests/kit-reports.sh
