@@ -28,3 +28,7 @@ jobs:
         run: sh tests/secret-scan.sh
       - name: Test friction reports and the periods of kit stats
         run: sh tests/kit-reports.sh
+      - name: Check that the kit's text points to things that exist
+        run: node tests/kit-text.mjs
+      - name: Test that check with broken copies of the kit
+        run: sh tests/kit-text.sh

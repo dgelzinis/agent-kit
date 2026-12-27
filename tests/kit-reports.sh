@@ -66,7 +66,4 @@ periods() { # periods <kit stats arguments…>: every period asked for, once eac
 [ "$(periods --days 30 --previous)" = "$(day 60)..$(day 31)" ] || fail "previous period"
 [ "$(periods --previous)" = "$(day 60)..$(day 31)" ] || fail "previous period without --days"
 
-# --- names of commands that no longer exist ---
-if grep -rn "setup-""project" "$ROOT" --exclude-dir=.git --exclude-dir=generated; then fail "a file mentions a command that no longer exists"; fi
-
 echo "kit reports test passed"

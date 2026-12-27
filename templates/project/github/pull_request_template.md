@@ -13,4 +13,4 @@ Closes #
 - [ ] `/k-review` run in a fresh session, blockers fixed
 
 ## Kit friction
-<!-- did a kit rule/skill get in the way or get ignored? one line, or "none" (agents: also report it with kit friction) -->
+<!-- did a kit rule/skill get in the way or get ignored? one line, or "none" (agents: also report it with `kit friction`) -->
