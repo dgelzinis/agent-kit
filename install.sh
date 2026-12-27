@@ -123,6 +123,11 @@ const deny = ['Read(./private/**)', 'Read(./**/*.pem)', 'Read(./**/*.key)'];
 s.permissions = s.permissions || {};
 const before = new Set(s.permissions.deny || []);
 s.permissions.deny = [...new Set([...envRules, ...before, ...deny])];
+if (s.permissions.deny.join() !== [...before].join()) {
+  for (const rule of before) {
+    if (rule.startsWith('Read(!') && !envRules.includes(rule)) console.log(`  NOTE: your own exception ${rule} now also applies to the kit's .env rules. Remove it if that file must stay blocked.`);
+  }
+}
 const allow = new Set(s.permissions.allow || []);
 if (!allow.has(kitRead)) s.permissions.allow = [...allow, kitRead];
 fs.mkdirSync(require('path').dirname(file), { recursive: true });

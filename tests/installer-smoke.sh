@@ -82,6 +82,18 @@ NODE
 sh "$ROOT/install.sh" >/dev/null
 check_env_rules "update of an older install"
 
+# An exception the owner wrote now comes after the .env rules, so it starts to count: the installer says so, once.
+cp "$HOME/.claude/settings.json" "$TMP/settings.ok"
+node - "$HOME/.claude/settings.json" <<'NODE'
+const fs = require('fs');
+const s = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+s.permissions.deny = ['Read(.env*)', 'Read(!.env.test)', 'Read(./.env)', 'Read(./.env.*)'];
+fs.writeFileSync(process.argv[2], JSON.stringify(s));
+NODE
+sh "$ROOT/install.sh" | grep -q 'NOTE: your own exception Read(!.env.test)' || { echo "no note about the owner's exception" >&2; exit 1; }
+if sh "$ROOT/install.sh" | grep -q 'NOTE: your own exception'; then echo "the note is repeated" >&2; exit 1; fi
+cp "$TMP/settings.ok" "$HOME/.claude/settings.json"
+
 # Skills are shared by Claude Code, Codex and Gemini: only name, description and metadata (the neutral level).
 for file in "$ROOT"/skills/*/SKILL.md "$ROOT"/admin/*/SKILL.md; do
   if awk 'NR > 1 && /^---$/ { exit } { print }' "$file" | grep -E '^[A-Za-z_-]+:' | grep -vE '^(name|description|metadata):'; then
