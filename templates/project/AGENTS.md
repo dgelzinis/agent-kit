@@ -1,6 +1,6 @@
 # <Project name> — project facts
 
-Mode: product   <!-- product | prototype | sandbox — see ~/GIT/agent-kit/AGENTS.md → Project mode -->
+Mode: product   <!-- product | prototype | sandbox — see ~/GIT/agent-kit/docs/GUIDE.md -->
 Stacks: <e.g. react-vite, node-express, supabase>   <!-- packs in ~/GIT/agent-kit/stacks/ -->
 Base branch: main   <!-- where issue branches start and pull requests go; change only while a long-lived branch (e.g. a redesign) is the real line of work -->
 

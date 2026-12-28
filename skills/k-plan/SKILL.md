@@ -9,7 +9,7 @@ metadata:
 
 > **Project settings first:** if the project's `AGENTS.md` has `## Skill settings` → `### /k-plan`, read it and apply it on top of this skill. Settings add steps or tighten rules; they never loosen the kit's Safety rules.
 
-1. **Read the task**: `gh issue view <n> --json title,body,comments` (`--comments` alone leaves out the task text). If there is no issue, run `/k-task` first so the task is written down and agreed.
+1. **Read the task**: `gh issue view <n> --json title,body,comments` (`--comments` alone leaves out the task text). If there is no issue, run `/k-task` first so the task is written down and agreed. A sub-issue of a split: its "Depends on #N" is not merged → stop and say so. Otherwise label it `in-progress` (`gh issue edit <n> --add-label in-progress`), and work only on it, in your own worktree.
 2. **Read only what you need**: the project's `AGENTS.md`, then search (`grep`/`rg`) for the code involved. Open whole files only when you must.
 3. **Write the plan** (short, concrete):
    ```

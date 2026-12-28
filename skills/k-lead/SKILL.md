@@ -20,7 +20,7 @@ Never edit product code yourself. Never merge. At most 3 workers at a time. `<ba
 
 ## 2a. Automatic (needs a tool that can start subagents in separate worktrees, e.g. Claude Code)
 1. **Start a wave:** for each sub-issue with no unmerged dependency (max 3), start a worker subagent in its own worktree, on branch `<sub-issue>-<short-name>` from `origin/<base>`, with this brief:
-   - the sub-issue number, and to read it and the project's `AGENTS.md`;
+   - the sub-issue number, to work on that one only, in its own worktree, and to read it and the project's `AGENTS.md`; a dependency that is not merged → stop and report;
    - run the project's install command first (a fresh worktree has no packages; it has no `.env` either: if the work cannot be verified without one, stop and report);
    - `/k-plan` (post the plan on the sub-issue; proceed without waiting if it stays inside the sub-issue's "Done when" and "may touch" list, otherwise stop and report), build, verify, `/k-ship` up to the opened pull request;
    - stay inside "Files/areas it may touch"; anything outside → stop and report, do not edit.

@@ -36,7 +36,7 @@ Keep changes focused. Avoid adding dependencies unless they provide clear value.
 - Skills should have a clear trigger, scope, workflow and expected output.
 - Keep reusable guidance in `skills/`; keep technology or problem-specific references in `stacks/`.
 - Prefer concise, actionable guidance over long generic prompt text.
-- Run `node tests/kit-text.mjs` after changing any text: it finds mentions of skills, modes, commands and files that do not exist, and texts that are too long (a `SKILL.md` over 80 lines, a pack over 45). It sees a `kit` command or a mode only when it is written in backticks or a code block.
+- Run `node tests/kit-text.mjs` after changing any text: it finds mentions of skills, modes, commands and files that do not exist, and texts that are too long (a `SKILL.md` over 80 lines, a pack over 45, `AGENTS.md` over 7,000 bytes). It sees a `kit` command or a mode only when it is written in backticks or a code block.
 - Cite authoritative sources when documenting external standards or fast-changing tool behaviour.
 - Avoid embedding private project names, local secrets, personal paths or assumptions about a particular employer.
 
