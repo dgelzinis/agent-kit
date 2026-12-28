@@ -40,6 +40,15 @@ Keep changes focused. Avoid adding dependencies unless they provide clear value.
 - Cite authoritative sources when documenting external standards or fast-changing tool behaviour.
 - Avoid embedding private project names, local secrets, personal paths or assumptions about a particular employer.
 
+## Do agents still follow the rules?
+
+After changing `AGENTS.md`, or the text of `/k-task`, `/k-plan`, `/k-code` or `/k-lead`, run `node tests/agent-rules.mjs` before the pull request and put its result there. It puts Claude Code in eight situations, three times each, with the rules from your copy, and shows which rules it followed. Below 3 of 3 is a failure; the report says what the agent did.
+
+- It starts real agent sessions: they count towards your Claude plan's limit, or are billed to your API key. It prints the cost at API prices. That is why CI does not run it.
+- To use less: name the situations (`node tests/agent-rules.mjs wording hook`), or add `--runs 1` or `--model sonnet`.
+- The agents work in temporary folders, without network, your home folder or your GitHub login. It needs Claude Code's sandbox and stops without it.
+- After changing the check itself, run `sh tests/agent-rules.sh`. It uses a fake agent and costs nothing.
+
 ## Code and shell changes
 
 Treat installer and hook changes as security-sensitive. Explain exactly what files are created, modified, removed or backed up. Test on a clean environment where possible, and preserve existing user configuration.

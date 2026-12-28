@@ -32,3 +32,5 @@ jobs:
         run: node tests/kit-text.mjs
       - name: Test that check with broken copies of the kit
         run: sh tests/kit-text.sh
+      - name: Test the agent rules check with a fake agent
+        run: sh tests/agent-rules.sh
