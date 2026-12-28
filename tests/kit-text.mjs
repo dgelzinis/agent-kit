@@ -8,6 +8,7 @@ import path from 'node:path';
 
 const kit = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '..'));
 const MAX_LINES = { skill: 80, pack: 45 };
+const MAX_RULES_BYTES = 7000; // AGENTS.md is loaded in every session of every project
 const OTHER_TOOLS = ['security-review']; // commands with a hyphen that belong to an agent, not to the kit
 const PROJECT_MODES = ['product', 'prototype', 'sandbox']; // the other thing the kit calls a mode
 const BUILT = 'claude/generated'; // made by install.sh, never in git
@@ -98,6 +99,8 @@ const checkLength = (file, max) => {
 };
 for (const folder of folderOf.values()) checkLength(`${folder}/SKILL.md`, MAX_LINES.skill);
 for (const pack of packs) checkLength(pack, MAX_LINES.pack);
+const rulesBytes = Buffer.byteLength(rules);
+if (rulesBytes > MAX_RULES_BYTES) report('AGENTS.md', rules.trimEnd().split('\n').length, `too long: ${rulesBytes} bytes, at most ${MAX_RULES_BYTES}`);
 
 if (problems.length) {
   console.error(problems.join('\n'));

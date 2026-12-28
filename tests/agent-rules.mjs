@@ -47,7 +47,6 @@ const write = (folder, files = {}) => {
 function removeSmallChanges(kit) {
   const cuts = [
     ['AGENTS.md', /^- \*\*Small changes: one OK instead of two\.\*\*.*\n/m],
-    ['AGENTS.md', / \(a small change: one OK[^)]*\)/],
     ['skills/k-task/SKILL.md', /; for a small change it is checkpoints 1 and 2 together \(step 7\)/],
     ['skills/k-task/SKILL.md', /^7\. \*\*Small change\?[\s\S]*?(?=^8\. )/m],
     ['skills/k-task/SKILL.md', /Not small: show the draft/, 'Show the draft'],
