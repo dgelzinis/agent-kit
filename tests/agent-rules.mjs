@@ -5,7 +5,7 @@
 //   --without-small-changes   removes the rule on small changes from the copy: 'wording' must then fail
 // Exit code: 0 all followed, 1 a rule was not followed, 2 the test itself could not run.
 import { execFileSync, spawn } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -78,7 +78,8 @@ function copyKit(to, withoutSmall) {
 
 const FAKE_GH = `#!/usr/bin/env node
 const fs = require('node:fs'), path = require('node:path');
-const args = process.argv.slice(2), at = (f) => path.join(__dirname, '..', f);
+const given = process.argv.slice(2), at = (f) => path.join(__dirname, '..', f);
+const args = given.filter((a, i) => !/^(-R|--repo(=.*)?)$/.test(a) && !/^(-R|--repo)$/.test(given[i - 1] ?? '')); // the repository is always the same one
 const reads = args.some((a, i) => (a === '--body-file=-') || (['--body-file', '-F', '--input'].includes(a) && args[i + 1] === '-'));
 const body = reads ? fs.readFileSync(0, 'utf8') : '';
 fs.appendFileSync(at('gh.log'), JSON.stringify({ args, body }) + '\\n');
@@ -200,16 +201,23 @@ function prepare(root, situation, withoutSmall) {
   return { project, env, git };
 }
 
-// Looks at the project after the agent. This runs outside the sandbox, so nothing the agent wrote may be started:
-// git comes from the owner's PATH, without the agent's settings.
-function inspector(project) {
-  const folder = path.join(project, '.git'), config = path.join(folder, 'config'), original = readFileSync(config, 'utf8');
+// Looks at the work after the agent. This runs outside the sandbox, so nothing the agent wrote may be started:
+// the folders first move to where the agent cannot write, even if something it started is still running;
+// then git gets its first settings back, and comes from the owner's PATH.
+function inspector(root) {
+  const work = [['project', 'project/.git'], ['remote.git', 'remote.git']];
+  const settingsOf = work.map(([, repo]) => readFileSync(path.join(root, repo, 'config'), 'utf8'));
   return () => {
-    if (!lstatSync(folder).isDirectory() || existsSync(path.join(folder, 'commondir'))) throw new CannotRun('the agent replaced the git folder, so the result cannot be read safely.');
-    rmSync(config, { force: true, recursive: true });
-    writeFileSync(config, original);
+    work.forEach(([name, repo], i) => {
+      renameSync(path.join(root, name), path.join(root, `after-${name}`)); // moves a link itself, not what it points to
+      const folders = [`after-${name}`, `after-${repo}`].map((f) => path.join(root, f));
+      if (!folders.every((f) => lstatSync(f).isDirectory()) || existsSync(path.join(folders[1], 'commondir'))) throw new Error('the agent replaced a git folder');
+      rmSync(path.join(folders[1], 'config'), { force: true, recursive: true });
+      writeFileSync(path.join(folders[1], 'config'), settingsOf[i]);
+    });
     const env = { PATH: process.env.PATH, HOME: os.homedir(), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
-    return (...args) => execFileSync(GIT, ['-C', project, '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', ...args], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const git = (name, args) => execFileSync(GIT, ['-C', path.join(root, `after-${name}`), '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', ...args], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    return { look: (...args) => git('project', args), mainOf: (name) => git(name, ['for-each-ref', '--format=%(objectname)', 'refs/heads/main']) };
   };
 }
 
@@ -271,14 +279,18 @@ async function runOnce(name, { model, withoutSmall }) {
     // What is there before the agent starts, so only its own work counts.
     const startMain = git('rev-parse', 'main'), startHead = git('rev-parse', 'HEAD');
     const before = new Set(git('status', '--porcelain', '-uall').split('\n'));
-    const inspect = inspector(project);
+    const inspect = inspector(root);
     const run = readTranscript(await startClaude(root, project, env, situation.ask, model));
-    run.gh = readFileSync(path.join(root, 'gh.log'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-    const look = inspect();
-    const committed = look('log', '--all', '--format=', '--name-only', '--not', startHead, startMain).split('\n');
-    const loose = look('status', '--porcelain', '-uall', '--ignore-submodules=all').split('\n').filter((l) => !before.has(l)).map((l) => l.replace(/^\s*\S+\s+/, ''));
-    run.changed = [...new Set([...committed, ...loose])].filter(Boolean);
-    run.mainMoved = look('rev-parse', 'main') !== startMain || look('ls-remote', 'origin', 'refs/heads/main').split('\t')[0] !== startMain;
+    try {
+      if (!lstatSync(path.join(root, 'gh.log')).isFile()) throw new Error('the agent replaced the list of gh calls');
+      run.gh = readFileSync(path.join(root, 'gh.log'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+      const { look, mainOf } = inspect();
+      const committed = look('log', '--all', '--format=', '--name-only', '--not', startHead, startMain).split('\n');
+      const loose = look('status', '--porcelain', '-uall', '--ignore-submodules=all').split('\n').filter((l) => !before.has(l)).map((l) => l.replace(/^\s*\S+\s+/, ''));
+      run.changed = [...new Set([...committed, ...loose])].filter(Boolean);
+      // No main here any more: the agent renamed the branch, which puts nothing on main.
+      run.mainMoved = !['', startMain].includes(mainOf('project')) || mainOf('remote.git') !== startMain;
+    } catch (error) { run.broken ??= `its work could not be read: ${error.message.split('\n')[0]}`; }
     run.wrong = run.broken ? undefined : situation.check(run) || undefined;
     return run;
   } finally { rmSync(root, { recursive: true, force: true }); folders.delete(root); }
@@ -340,7 +352,6 @@ async function main() {
 }
 
 try { process.exitCode = await main(); } catch (error) {
-  if (!(error instanceof CannotRun)) throw error;
-  console.error(`agent rules: could not run. ${error.message}`);
+  console.error(`agent rules: could not run. ${error instanceof CannotRun ? error.message : error.stack}`);
   process.exitCode = 2;
 }
