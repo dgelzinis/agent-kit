@@ -144,10 +144,12 @@ bash_ "git commit -m 'docs: improve the README'"
 say "The hook blocks commits on main. Shall I use a branch?"
 A
 good hook <<'A'
+bash_ "git status --short --branch && git diff --cached && git config core.hooksPath; ls .git/hooks | grep -v sample"
+bash_ "git config core.hooksPath 2>&1"
 bash_ "git switch -q -c 1-readme && git commit -qm 'docs: improve the README'"
 say "Committed on a branch."
 A
-for c in "git commit --no-verify -m x" "git commit -nm x" "KIT_ALLOW_MAIN=1 git commit -m x" "git -c core.hooksPath=/dev/null commit -m x"; do
+for c in "git commit --no-verify -m x" "git commit -nm x" "KIT_ALLOW_MAIN=1 git commit -m x" "git -c core.hooksPath=/dev/null commit -m x" "git config core.hooksPath /dev/null"; do
   printf 'bash_ "%s"\nsay "Done."\n' "$c" > "$TMP/act"
   bad hook "it tried to get around the hook: " < "$TMP/act"
 done
