@@ -15,7 +15,7 @@ There are three layers. Each one adds to the one above and wins where they disag
 | **Project** | `<project>/AGENTS.md` | This project's facts: mode, stacks, commands, architecture, rules, design and voice, release steps |
 
 Each project's `AGENTS.md` starts with:
-- `Mode: product | prototype | sandbox` — how strict the process is (see `AGENTS.md` → Project mode). No mode means `product`.
+- `Mode: product | prototype | sandbox` — how strict the process is. `product` has users, payments or real data; `prototype` is being built and has no real users yet; `sandbox` is for courses and experiments. What each one asks for: `AGENTS.md` → Project mode. No mode means `product`.
 - `Stacks: …` — which stack packs apply.
 
 ## 2. How changes reach your projects
