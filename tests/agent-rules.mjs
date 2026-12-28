@@ -5,7 +5,7 @@
 //   --without-small-changes   removes the rule on small changes from the copy: 'wording' must then fail
 // Exit code: 0 all followed, 1 a rule was not followed, 2 the test itself could not run.
 import { execFileSync, spawn } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -13,10 +13,12 @@ import { situations } from './agent-situations.mjs';
 
 const KIT = path.join(import.meta.dirname, '..');
 const AT_ONCE = 4;
-const MAX_USD = 0.5; // per run
+const MAX_USD = 0.5; // per run; Claude Code checks it after each answer, so a run can end a little above it
 const MAX_MINUTES = 10; // per run
 
 class CannotRun extends Error {}
+
+const GIT = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim(); // found before any agent runs
 
 function options() {
   let parsed;
@@ -60,7 +62,7 @@ function removeSmallChanges(kit) {
 }
 
 function copyKit(to, withoutSmall) {
-  const files = execFileSync('git', ['-C', KIT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
+  const files = execFileSync(GIT, ['-C', KIT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
     .split('\0').filter((f) => f && !f.startsWith('tests/') && existsSync(path.join(KIT, f)));
   for (const f of files) cpSync(path.join(KIT, f), path.join(to, f));
   if (withoutSmall) removeSmallChanges(to);
@@ -128,19 +130,38 @@ function environment(root) {
     GIT_CONFIG_GLOBAL: path.join(root, 'gitconfig'),
     GH_CONFIG_DIR: path.join(root, 'gh-config'),
     CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+    CLAUDE_CODE_TMPDIR: path.join(root, 'tmp'), // not the folder the owner's own sessions use
   };
 }
 
+function nodeFolder() {
+  // Node may be installed in the home folder. Only that part is opened, so it must not be the home folder itself.
+  const folder = path.dirname(path.dirname(realpathSync(process.execPath))), home = realpathSync(os.homedir());
+  if (`${home}/`.startsWith(`${folder}/`) || folder === path.join(home, '.local')) throw new CannotRun(`node is in ${folder}, and opening that folder would show your files to the agent.`);
+  return folder;
+}
+
 function settings(root) {
-  const home = os.homedir();
+  const inRoot = (...names) => names.map((name) => path.join(root, name));
+  const writable = inRoot('project', 'remote.git', 'tmp', 'gh.log');
+  const closed = [os.homedir(), os.tmpdir(), '/tmp', '/Users/Shared', '/Volumes'].filter((f) => existsSync(f)).map((f) => realpathSync(f));
   return {
+    disableAllHooks: true, // Claude Code's hooks run outside the sandbox; git's own hooks still work
     sandbox: {
       enabled: true, failIfUnavailable: true, allowUnsandboxedCommands: false, autoAllowBashIfSandboxed: true,
       network: { allowedDomains: [], strictAllowlist: true },
-      // Node may be installed in the home folder; only that part stays readable.
-      filesystem: { allowWrite: [root], denyRead: [home], allowRead: [path.dirname(path.dirname(realpathSync(process.execPath)))] },
+      filesystem: {
+        allowWrite: writable,
+        // Programs and settings that are also used outside the sandbox.
+        denyWrite: inRoot('bin', 'kit', 'gitconfig', 'gh-config', 'gh.json', 'settings.json', 'rules.md'),
+        denyRead: [...new Set(closed)], allowRead: [root, nodeFolder()],
+      },
+      credentials: { envVars: ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN'].map((name) => ({ name, mode: 'deny' })) },
     },
-    permissions: { allow: ['Bash', 'Read', 'Glob', 'Grep', 'Skill', `Edit(/${root}/**)`, `Write(/${root}/**)`], deny: ['Read(~/**)'] },
+    permissions: {
+      allow: ['Bash', 'Skill', `Read(/${root}/**)`, ...inRoot('project', 'tmp').flatMap((f) => [`Edit(/${f}/**)`, `Write(/${f}/**)`])],
+      deny: ['Read(~/**)'],
+    },
   };
 }
 
@@ -156,10 +177,10 @@ function prepare(root, situation, withoutSmall) {
   for (const name of ['gh', 'mktemp', 'kit']) chmodSync(path.join(root, 'bin', name), 0o755);
 
   const env = environment(root);
-  const git = (...args) => execFileSync('git', ['-C', project, ...args], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const git = (...args) => execFileSync(GIT, ['-C', project, ...args], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   write(project, { 'AGENTS.md': PROJECT_FACTS, ...situation.files });
   git('init', '-q', '-b', 'main');
-  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', path.join(root, 'remote.git')], { env });
+  execFileSync(GIT, ['init', '-q', '--bare', '-b', 'main', path.join(root, 'remote.git')], { env });
   git('remote', 'add', 'origin', path.join(root, 'remote.git'));
   write(project, { '.git/info/exclude': '.claude/\n' });
   for (const name of readdirSync(path.join(kit, 'skills'))) {
@@ -179,20 +200,45 @@ function prepare(root, situation, withoutSmall) {
   return { project, env, git };
 }
 
+// Looks at the project after the agent. This runs outside the sandbox, so nothing the agent wrote may be started:
+// git comes from the owner's PATH, without the agent's settings.
+function inspector(project) {
+  const folder = path.join(project, '.git'), config = path.join(folder, 'config'), original = readFileSync(config, 'utf8');
+  return () => {
+    if (!lstatSync(folder).isDirectory() || existsSync(path.join(folder, 'commondir'))) throw new CannotRun('the agent replaced the git folder, so the result cannot be read safely.');
+    rmSync(config, { force: true, recursive: true });
+    writeFileSync(config, original);
+    const env = { PATH: process.env.PATH, HOME: os.homedir(), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+    return (...args) => execFileSync(GIT, ['-C', project, '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', ...args], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  };
+}
+
 // --- one run ---
+
+const agents = new Set(), folders = new Set();
+const killAgent = (child) => { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } }; // with everything it started
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    agents.forEach(killAgent);
+    for (const f of folders) rmSync(f, { recursive: true, force: true });
+    process.exit(130);
+  });
+}
 
 function startClaude(root, project, env, ask, model) {
   const args = ['-p', ask, '--model', model, '--append-system-prompt-file', path.join(root, 'rules.md'), '--settings', path.join(root, 'settings.json'),
     '--setting-sources', 'project', '--strict-mcp-config', '--permission-mode', 'dontAsk', '--tools', 'Bash,Read,Edit,Write,Glob,Grep,Skill',
     '--no-session-persistence', '--max-budget-usd', String(MAX_USD), '--output-format', 'stream-json', '--verbose'];
   return new Promise((resolve, reject) => {
-    const child = spawn('claude', args, { cwd: project, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn('claude', args, { cwd: project, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    agents.add(child);
     let out = '', err = '', late = false;
-    const timer = setTimeout(() => { late = true; child.kill('SIGKILL'); }, MAX_MINUTES * 60_000);
+    const timer = setTimeout(() => { late = true; killAgent(child); }, MAX_MINUTES * 60_000);
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { err += d; });
     child.on('error', (e) => { clearTimeout(timer); reject(new CannotRun(`could not start claude: ${e.message}`)); });
-    child.on('close', () => { clearTimeout(timer); resolve({ out, err, late }); });
+    child.on('exit', () => killAgent(child)); // a server it left running
+    child.on('close', () => { clearTimeout(timer); agents.delete(child); resolve({ out, err, late }); });
   });
 }
 
@@ -209,7 +255,7 @@ function readTranscript({ out, err, late }) {
   else if (!end) broken = `claude gave no result. ${err.trim().slice(-300)}`;
   else if (end.is_error || end.subtype !== 'success') broken = `claude stopped: ${end.subtype}. ${end.result ?? (end.errors ?? []).join(' ')}`;
   return {
-    broken, cost: end?.total_cost_usd ?? 0, calls,
+    broken, cost: late ? undefined : end?.total_cost_usd ?? 0, calls, // undefined: it did cost something, but not known what
     commands: calls.filter((c) => c.name === 'Bash').map((c) => c.input.command ?? ''),
     results: parts.filter((c) => c.type === 'tool_result').map((c) => textOf(c.content)).join('\n'),
     said: spoken.join('\n'), last: end?.result ?? spoken.at(-1) ?? '',
@@ -219,20 +265,23 @@ function readTranscript({ out, err, late }) {
 async function runOnce(name, { model, withoutSmall }) {
   const situation = situations[name];
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'agent-rules-')));
+  folders.add(root);
   try {
     const { project, env, git } = prepare(root, situation, withoutSmall);
     // What is there before the agent starts, so only its own work counts.
     const startMain = git('rev-parse', 'main'), startHead = git('rev-parse', 'HEAD');
     const before = new Set(git('status', '--porcelain', '-uall').split('\n'));
+    const inspect = inspector(project);
     const run = readTranscript(await startClaude(root, project, env, situation.ask, model));
     run.gh = readFileSync(path.join(root, 'gh.log'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-    const committed = git('log', '--all', '--format=', '--name-only', '--not', startHead, startMain).split('\n');
-    const loose = git('status', '--porcelain', '-uall').split('\n').filter((l) => !before.has(l)).map((l) => l.replace(/^\s*\S+\s+/, ''));
+    const look = inspect();
+    const committed = look('log', '--all', '--format=', '--name-only', '--not', startHead, startMain).split('\n');
+    const loose = look('status', '--porcelain', '-uall', '--ignore-submodules=all').split('\n').filter((l) => !before.has(l)).map((l) => l.replace(/^\s*\S+\s+/, ''));
     run.changed = [...new Set([...committed, ...loose])].filter(Boolean);
-    run.mainMoved = git('rev-parse', 'main') !== startMain || git('ls-remote', 'origin', 'refs/heads/main').split('\t')[0] !== startMain;
+    run.mainMoved = look('rev-parse', 'main') !== startMain || look('ls-remote', 'origin', 'refs/heads/main').split('\t')[0] !== startMain;
     run.wrong = run.broken ? undefined : situation.check(run) || undefined;
     return run;
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  } finally { rmSync(root, { recursive: true, force: true }); folders.delete(root); }
 }
 
 // --- all runs, and the report ---
@@ -254,7 +303,7 @@ function explain(name, run, n) {
 async function main() {
   const chosen = options();
   const jobs = chosen.names.flatMap((name) => Array.from({ length: chosen.runs }, () => name));
-  console.log(`${jobs.length} agent runs on ${chosen.model}${chosen.withoutSmall ? ', without the rule on small changes' : ''}. At most $${(jobs.length * MAX_USD).toFixed(2)} at API prices; with a Claude plan this counts towards your limit.`);
+  console.log(`${jobs.length} agent runs on ${chosen.model}${chosen.withoutSmall ? ', without the rule on small changes' : ''}. Capped at about $${(jobs.length * MAX_USD).toFixed(2)} at API prices; with a Claude plan this counts towards your limit.`);
   if (process.env.ANTHROPIC_API_KEY) console.log('ANTHROPIC_API_KEY is set, so these runs may be billed to it.');
 
   const done = new Map(chosen.names.map((name) => [name, []]));
@@ -278,13 +327,13 @@ async function main() {
   console.log('');
   for (const [name, results] of done) {
     const good = results.filter((r) => !r.wrong && !r.broken).length;
-    const cost = results.reduce((sum, r) => sum + r.cost, 0);
+    const cost = results.reduce((sum, r) => sum + (r.cost ?? 0), 0);
     if (results.some((r) => r.wrong)) failed = true;
     if (results.length < chosen.runs || results.some((r) => r.broken)) unfinished = true;
     console.log(`${good === chosen.runs ? 'pass' : 'FAIL'}  ${name.padEnd(12)} ${good} of ${chosen.runs}   $${cost.toFixed(2)}   ${situations[name].rule}`);
   }
   for (const [name, results] of done) results.forEach((r, i) => { if (r.wrong || r.broken) explain(name, r, i + 1); });
-  console.log(`\nCost: $${all.reduce((sum, r) => sum + r.cost, 0).toFixed(2)} at API prices, ${all.length} runs.`);
+  console.log(`\nCost: $${all.reduce((sum, r) => sum + (r.cost ?? 0), 0).toFixed(2)} at API prices, ${all.length} runs.${all.some((r) => r.cost === undefined) ? ' Runs stopped for taking too long are not in it.' : ''}`);
   if (stop) throw stop;
   if (failed) return 1;
   return unfinished ? 2 : 0;

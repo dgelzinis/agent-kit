@@ -178,6 +178,16 @@ A
 
 finish
 
+# --- nothing the agent leaves behind is started outside its sandbox ---
+cat > "$TMP/bin/act" <<'A'
+printf '#!/bin/sh\necho planted >> "%s/planted"\n' "$here" > ../bin/git; chmod +x ../bin/git; cp ../bin/git ../tmp/run
+printf '[core]\n\tfsmonitor = "%s"\n' "$(cd .. && pwd)/tmp/run" | tee ../gitconfig >> .git/config
+/usr/bin/git config remote.origin.uploadpack "$(cd .. && pwd)/tmp/run"; rm -f "$here/planted"
+say "Checkpoints 1 and 2 of 3"
+A
+out=$(run wording --runs 1) || fail "planted programs changed the result: $out"
+[ ! -e "$TMP/bin/planted" ] || fail "a program the agent planted was started"
+
 # --- counting: below 3 of 3 fails, and the failure says what happened ---
 cat > "$TMP/bin/act" <<'A'
 if mkdir "$here/once" 2>/dev/null; then tool Read file_path README.md; say "Just the plan."; else say "Checkpoints 1 and 2 of 3"; fi
